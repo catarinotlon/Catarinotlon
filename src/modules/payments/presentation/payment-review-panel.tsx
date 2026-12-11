@@ -2,15 +2,18 @@
 
 import Image from 'next/image';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import { formatMoney } from '@/i18n/money';
+import { useRouter } from '@/i18n/navigation';
 import { DATE_AND_TIME_FORMAT } from '@/i18n/start-time';
+import { ActionDoneScreen } from '@/shared/ui/action-done-screen';
 import { Button } from '@/shared/ui/button';
 import { FormAlert } from '@/shared/ui/form-fields';
 import type { FormAction } from '@/shared/ui/form-state';
 import { Card } from '@/shared/ui/page-shell';
 import { DistancePill } from '@/shared/ui/status-pill';
+import { DEFAULT_SETTLE_MS, useActionDone } from '@/shared/ui/use-action-done';
 import { useStickyForm } from '@/shared/ui/use-sticky-form';
 
 /** What the admin compares before deciding on a payment. */
@@ -18,7 +21,7 @@ export interface PaymentReviewData {
   /** The payment's UUID. */
   paymentId: string;
   /** The review state. */
-  status: 'in_review' | 'confirmed' | 'rejected';
+  status: 'in_review' | 'confirmed' | 'rejected' | 'reverted';
   /** The protected route that streams the receipt. */
   receiptUrl: string;
   /** Whether the receipt can be shown inline as an image. */
@@ -43,6 +46,10 @@ export interface PaymentReviewData {
   rejectionReason: string | null;
   /** When the payment was reviewed. */
   reviewedAt: Date | null;
+  /** The admin's reason, when a confirmed payment was reverted. */
+  revertReason: string | null;
+  /** When the confirmed payment was reverted. */
+  revertedAt: Date | null;
 }
 
 /** Props of {@link PaymentReviewPanel}. */
@@ -53,6 +60,8 @@ export interface PaymentReviewPanelProps {
   confirmAction: FormAction;
   /** Rejects the payment. */
   rejectAction: FormAction;
+  /** How long the confirmation shows before the panel opens, in milliseconds. */
+  settleAfterMs?: number;
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -67,10 +76,20 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 /**
  * Shows the receipt next to what it should say, and records the decision.
  *
- * @param props - The payment and the two actions.
+ * @remarks
+ * Once the payment is confirmed, the red full-screen confirmation says which
+ * runners now have their ticket and who was emailed, then opens the
+ * registrations list.
+ *
+ * @param props - The payment, the two actions, and how long the confirmation shows.
  * @returns The panel.
  */
-export function PaymentReviewPanel({ data, confirmAction, rejectAction }: PaymentReviewPanelProps) {
+export function PaymentReviewPanel({
+  data,
+  confirmAction,
+  rejectAction,
+  settleAfterMs = DEFAULT_SETTLE_MS,
+}: PaymentReviewPanelProps) {
   const t = useTranslations('admin.review');
   const busy = useTranslations('busy');
   const root = useTranslations();
@@ -82,6 +101,14 @@ export function PaymentReviewPanel({ data, confirmAction, rejectAction }: Paymen
   const reasonError = reject.state.fieldErrors?.reason;
   const formError = confirm.state.formError ?? reject.state.formError;
   const onlyRunner = data.runners.length === 1 ? data.runners[0] : undefined;
+  const router = useRouter();
+  const confirmForm = useRef<HTMLFormElement>(null);
+  const done = useActionDone(() => router.push('/admin'), settleAfterMs);
+  const { show } = done;
+
+  useEffect(() => {
+    if (confirm.state.done) show(confirmForm.current);
+  }, [confirm.state, show]);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -152,7 +179,7 @@ export function PaymentReviewPanel({ data, confirmAction, rejectAction }: Paymen
           <>
             <p className="m-0 rounded-lg bg-muted p-3 text-sm text-foreground">{t('hint')}</p>
             {formError && <FormAlert>{root(formError as never)}</FormAlert>}
-            <form action={confirm.formAction} onSubmit={confirm.onSubmit}>
+            <form ref={confirmForm} action={confirm.formAction} onSubmit={confirm.onSubmit}>
               <input type="hidden" name="paymentId" value={data.paymentId} />
               <Button
                 type="submit"
@@ -204,10 +231,22 @@ export function PaymentReviewPanel({ data, confirmAction, rejectAction }: Paymen
         ) : (
           <div role="status" className="flex flex-col gap-1 rounded-lg bg-surface-raised p-4">
             <p className="m-0 font-bold">
-              {data.status === 'confirmed' ? t('confirmed') : t('rejected')}
+              {data.status === 'confirmed'
+                ? t('confirmed')
+                : data.status === 'reverted'
+                  ? t('reverted')
+                  : t('rejected')}
             </p>
             {data.rejectionReason && (
               <p className="m-0">{t('rejectedReason', { reason: data.rejectionReason })}</p>
+            )}
+            {data.revertReason && (
+              <p className="m-0">{t('rejectedReason', { reason: data.revertReason })}</p>
+            )}
+            {data.revertedAt && (
+              <p className="m-0 text-sm text-muted-foreground">
+                {t('revertedAt', { date: format.dateTime(data.revertedAt, DATE_AND_TIME_FORMAT) })}
+              </p>
             )}
             {data.reviewedAt && (
               <p className="m-0 text-sm text-muted-foreground">
@@ -219,6 +258,25 @@ export function PaymentReviewPanel({ data, confirmAction, rejectAction }: Paymen
           </div>
         )}
       </Card>
+      {done.shown && (
+        <ActionDoneScreen
+          title={t('doneTitle')}
+          body={t('doneBody', {
+            names: format.list(
+              data.runners.map((runner) => runner.name),
+              { type: 'conjunction' },
+            ),
+            count: data.runners.length,
+            holder: data.holderName,
+          })}
+          continueLabel={t('doneContinue')}
+          leavingLabel={busy('loadingPanel')}
+          glyph="check"
+          onContinue={done.moveOn}
+          leaving={done.leaving}
+          {...done.shown}
+        />
+      )}
     </div>
   );
 }

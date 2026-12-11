@@ -14,6 +14,8 @@ import { ShirtPreview } from '@/shared/ui/shirt-preview';
 import { StatusPill } from '@/shared/ui/status-pill';
 import { useStickyForm } from '@/shared/ui/use-sticky-form';
 
+import { RevertPaymentButton, type RevertPaymentButtonProps } from './revert-payment-button';
+
 const DISTANCES = ['3K', '5K'] as const;
 
 /** The current values of a registration being edited. */
@@ -40,6 +42,10 @@ export interface AdminRegistrationSummary {
   kitDelivered: boolean;
   /** The bib number. */
   bibNumber: string;
+  /** The confirmed payment an admin may revert, when there is one. */
+  revert?: Omit<RevertPaymentButtonProps, 'registrationId' | 'action'>;
+  /** Why the runner's last payment was reverted, while they are still unpaid. */
+  revertReason?: string | null;
 }
 
 const PAYMENT_TONES = { paid: 'solid', in_review: 'gold', pending: 'outline' } as const;
@@ -56,6 +62,8 @@ export interface AdminRegistrationFormProps {
   initial?: AdminRegistrationInitial;
   /** What the admin should see about the registration being edited. */
   summary?: AdminRegistrationSummary;
+  /** Reverts the registration's confirmed payment. */
+  revertAction?: FormAction;
 }
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
@@ -82,6 +90,7 @@ export function AdminRegistrationForm({
   shirtSizes,
   initial,
   summary,
+  revertAction,
 }: AdminRegistrationFormProps) {
   const t = useTranslations('admin.form');
   const list = useTranslations('admin.list');
@@ -144,10 +153,22 @@ export function AdminRegistrationForm({
         <dl className="m-0 flex flex-col">
           <SummaryRow label={t('account')}>{summary.account}</SummaryRow>
           <SummaryRow label={t('payment')}>
-            <StatusPill tone={PAYMENT_TONES[summary.paymentState]}>
-              {list(`state.${summary.paymentState}`)}
-            </StatusPill>
+            <span className="flex flex-wrap items-center justify-end gap-3">
+              {initial && summary.revert && revertAction && summary.paymentState === 'paid' && (
+                <RevertPaymentButton
+                  registrationId={initial.id}
+                  action={revertAction}
+                  {...summary.revert}
+                />
+              )}
+              <StatusPill tone={PAYMENT_TONES[summary.paymentState]}>
+                {list(`state.${summary.paymentState}`)}
+              </StatusPill>
+            </span>
           </SummaryRow>
+          {summary.revertReason && summary.paymentState !== 'paid' && (
+            <SummaryRow label={t('revertReason')}>{summary.revertReason}</SummaryRow>
+          )}
           <SummaryRow label={t('kit')}>
             <StatusPill tone={summary.kitDelivered ? 'solid' : 'outline'}>
               {summary.kitDelivered ? list('kitState.delivered') : list('kitState.waiting')}

@@ -40,9 +40,12 @@ import {
   buildAdminRows,
   buildPaymentSummary,
   confirmPaymentReview,
+  describePaymentToRevert,
+  lastRevertReason,
   registerManually,
   rejectPaymentReview,
   replacePaymentReceipt,
+  revertConfirmedPayment,
   submitReceipt,
   type PaymentContacts,
   type PaymentLinks,
@@ -55,6 +58,7 @@ import { LocalReceiptStorage } from '@/modules/payments/infrastructure/local-rec
 import { VercelBlobReceiptStorage } from '@/modules/payments/infrastructure/vercel-blob-receipt-storage';
 import {
   adminEditRegistration,
+  adminRemoveRegistration,
   changeRunnerDistance,
   changeRunnerShirtName,
   changeRunnerShirtSize,
@@ -64,12 +68,14 @@ import {
   removeAccountRunner,
   sendRaceReminders,
   type AdminEditInput,
+  type AdminRemoveInput,
   type ExportRegistrationsInput,
   type RegisterRunnerInput,
   type RegistrationAuditLog,
   type RegistrationRepository,
   type RegistrationSettingsReader,
   type RunnerEdit,
+  type RunnerTickets,
 } from '@/modules/registration';
 import { DrizzleRegistrationAuditLog } from '@/modules/registration/infrastructure/drizzle-registration-audit-log';
 import { DrizzleRegistrationRepository } from '@/modules/registration/infrastructure/drizzle-registration-repository';
@@ -83,11 +89,13 @@ import {
   type PrintBibSheetsInput,
   type Ticket,
   type TicketFactsReader,
+  type TicketRepository,
 } from '@/modules/ticketing';
 import { DrizzleKitPickupRepository } from '@/modules/ticketing/infrastructure/drizzle-kit-pickup-repository';
 import { DrizzleTicketRepository } from '@/modules/ticketing/infrastructure/drizzle-ticket-repository';
 import { ReactPdfBibSheetRenderer } from '@/modules/ticketing/infrastructure/react-pdf-bib-sheet-renderer';
 import { ReactPdfTicketRenderer } from '@/modules/ticketing/infrastructure/react-pdf-ticket-renderer';
+import type { PasswordVerifier } from '@/shared/domain/password-verifier';
 import type { UnitOfWork } from '@/shared/domain/unit-of-work';
 import { isAuthorizedCronRequest } from '@/shared/infrastructure/cron-auth';
 import {
@@ -120,6 +128,10 @@ const eraser = new DrizzlePersonalDataEraser(db);
 /** Account operations for the identity forms. */
 export const accounts = new BetterAuthAccounts(auth, getHeaders);
 
+const adminPasswords: PasswordVerifier = {
+  verify: (userId, password) => accounts.verify(userId, password),
+};
+
 const currentUser = new BetterAuthCurrentUserProvider(
   (input) => auth.api.getSession(input),
   getHeaders,
@@ -151,6 +163,8 @@ const links: PaymentLinks = {
     absolute({ pathname: '/admin/payments/[id]', params: { id: paymentId } }, locale),
   runner: (registrationId, locale) =>
     absolute({ pathname: '/account', query: { runner: registrationId } }, locale),
+  adminRegistration: (registrationId, locale) =>
+    absolute({ pathname: '/admin/registrations/[id]', params: { id: registrationId } }, locale),
 };
 
 const contacts: PaymentContacts = {
@@ -318,7 +332,23 @@ export const listRunners = (userId: string) => listAccountRunners({ registration
 export const findRegistration = (id: string) => registrations.findById(id);
 
 /** Removes an unpaid runner from the account. */
-export const removeRunnerFor = (input: RunnerEdit) => removeAccountRunner({ registrations }, input);
+const runnerTickets = (repository: TicketRepository): RunnerTickets => ({
+  softDeleteFor: async (registrationId, deletedBy) => {
+    const ticket = await repository.findByRegistration(registrationId);
+    if (ticket) await repository.softDelete(ticket.id, deletedBy);
+  },
+});
+
+export const removeRunnerFor = (input: RunnerEdit) =>
+  paymentUnitOfWork.run((repositories) =>
+    removeAccountRunner(
+      {
+        registrations: repositories.registrations,
+        runnerTickets: runnerTickets(repositories.tickets),
+      },
+      input,
+    ),
+  );
 
 /** Changes a runner's shirt name. */
 export const changeShirtNameFor = (input: RunnerEdit & { shirtName: string }) =>
@@ -344,6 +374,24 @@ export const adminEdit = (input: AdminEditInput) =>
       shirtSizes: { read: async () => (await getEventSettings()).shirtSizes },
       contact: runnerEditDeps.contact,
       links: runnerEditDeps.links,
+    },
+    input,
+  );
+
+/** Removes an unpaid runner as an admin, after re-checking the admin's password. */
+export const adminRemove = (input: AdminRemoveInput) =>
+  adminRemoveRegistration(
+    {
+      unitOfWork: {
+        run: (work) =>
+          paymentUnitOfWork.run((repositories) =>
+            work({
+              registrations: repositories.registrations,
+              runnerTickets: runnerTickets(repositories.tickets),
+            }),
+          ),
+      },
+      passwords: adminPasswords,
     },
     input,
   );
@@ -396,6 +444,30 @@ export const confirmPayment = (input: { paymentId: string; adminId: string }) =>
 export const rejectPayment = (input: { paymentId: string; adminId: string; reason: string }) =>
   rejectPaymentReview(paymentDeps, input);
 
+/** Describes the confirmed payment an admin may revert from a registration. */
+export const paymentToRevert = (registrationId: string) =>
+  describePaymentToRevert({ payments, registrations, pickups, contacts }, registrationId);
+
+/** Gives why a registration's latest payment was reverted, for admins. */
+export const revertReasonFor = async (registrationId: string, ownerId: string | null) =>
+  ownerId ? lastRevertReason(await payments.listByOwner(ownerId), registrationId) : null;
+
+/** Reverts the confirmed payment covering a registration, as an admin. */
+export const revertPayment = (input: {
+  registrationId: string;
+  adminId: string;
+  reason: string;
+  password: string;
+}) =>
+  revertConfirmedPayment(
+    {
+      ...paymentDeps,
+      pickups,
+      passwords: adminPasswords,
+    },
+    input,
+  );
+
 /** Finds a ticket by registration. */
 export const findTicketForRegistration = (registrationId: string) =>
   tickets.findByRegistration(registrationId);
@@ -427,7 +499,7 @@ export const saveEventSettings = (input: UpdateEventSettingsInput) =>
   updateEventSettings(
     {
       settings,
-      passwords: { verify: (userId, password) => accounts.verify(userId, password) },
+      passwords: adminPasswords,
       admins: { adminEmails },
       links: { settings: (locale) => absolute('/admin/settings', locale) },
       emails,

@@ -85,6 +85,18 @@ describe('downloadTicketPdf', () => {
     expect(renderer.rendered).toEqual([]);
   });
 
+  it('withholds the ticket while its payment is not confirmed, as after a reversion', async () => {
+    const registration = await registrations.findById('reg-1');
+    if (!registration) throw new Error('fixture failed');
+    await registrations.update({ ...registration, status: 'pending_payment' });
+
+    expect(await download('owner')).toEqual({
+      ok: false,
+      error: { code: 'ticketing.ticket_not_found' },
+    });
+    expect(renderer.rendered).toEqual([]);
+  });
+
   it('fails for an unknown ticket', async () => {
     expect(await download('owner', false, 'missing')).toEqual({
       ok: false,

@@ -36,6 +36,9 @@ const payment = (overrides: Partial<Payment> = {}): Payment => ({
   reviewedBy: null,
   reviewedAt: null,
   rejectionReason: null,
+  revertedBy: null,
+  revertedAt: null,
+  revertReason: null,
   createdAt: new Date('2026-06-01T12:00:00.000Z'),
   ...overrides,
 });
@@ -73,6 +76,26 @@ export function describePaymentRepositoryContract(
 
     it('returns null for an unknown id', async () => {
       expect(await harness.repository.findById('missing')).toBeNull();
+    });
+
+    it('persists a reversion with its reason, who made it, and when', async () => {
+      const reviewedAt = new Date('2026-06-02T12:00:00.000Z');
+      const revertedAt = new Date('2026-06-03T12:00:00.000Z');
+      await harness.repository.insert(
+        payment({ status: 'confirmed', reviewedBy: 'admin-1', reviewedAt }),
+      );
+
+      const reverted = payment({
+        status: 'reverted',
+        reviewedBy: 'admin-1',
+        reviewedAt,
+        revertedBy: 'admin-2',
+        revertedAt,
+        revertReason: 'The deposit is not in the bank',
+      });
+      await harness.repository.update(reverted);
+
+      expect(await harness.repository.findById('payment-1')).toEqual(reverted);
     });
 
     it('persists a review decision', async () => {

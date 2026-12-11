@@ -114,3 +114,16 @@ export function ticketOf(email: string): Promise<string> {
     return String(result.rows[0]?.id);
   });
 }
+
+/** Finds the registration UUID of an account's first runner. */
+export function registrationOf(email: string): Promise<string> {
+  return withClient(async (client) => {
+    const result = await client.execute({
+      sql: `SELECT r.id FROM registrations r
+            JOIN user u ON u.id = r.owner_id
+            WHERE u.email = ? ORDER BY r.created_at LIMIT 1`,
+      args: [email],
+    });
+    return String(result.rows[0]?.id);
+  });
+}

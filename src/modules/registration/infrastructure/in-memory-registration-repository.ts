@@ -75,4 +75,14 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
   hasStoredRow(id: string): boolean {
     return this.rows.has(id);
   }
+
+  /**
+   * Tells who soft-deleted a row.
+   *
+   * @param id - The registration's UUID.
+   * @returns The user who deleted it, or `null` while it is active.
+   */
+  deletedByOf(id: string): string | null {
+    return this.rows.get(id)?.deletedBy ?? null;
+  }
 }

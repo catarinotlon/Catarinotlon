@@ -42,9 +42,11 @@ export async function uploadReceipt(page: Page) {
   await page.getByRole('button', { name: 'Enviar comprobante' }).click();
   const received = page.getByRole('dialog', { name: 'Comprobante recibido' });
   await expect(received).toBeVisible();
-  await expect(received.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  await received.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/es\/cuenta/);
-  await expect(page.getByRole('heading', { name: 'Estamos validando tu pago' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Estamos validando tu pago' })).toBeVisible(
+    AFTER_SUBMIT,
+  );
 }
 
 export async function asAdmin<T>(browser: Browser, work: (page: Page) => Promise<T>): Promise<T> {
@@ -92,6 +94,13 @@ export async function openReview(page: Page, runnerName: string) {
   await page.getByRole('button', { name: 'Buscar' }).click();
   await page.getByRole('link', { name: `Revisar pago de ${runnerName}` }).click();
   await expect(page.getByRole('heading', { name: 'Revisar pago' })).toBeVisible();
+}
+
+/** Confirms a runner's payment from its review screen and waits for the confirmation. */
+export async function confirmPayment(page: Page, runnerName: string) {
+  await openReview(page, runnerName);
+  await page.getByRole('button', { name: 'Confirmar pago' }).click();
+  await expect(page.getByRole('dialog', { name: 'Pago confirmado' })).toBeVisible(AFTER_SUBMIT);
 }
 
 /** Waits until the page has replaced its loading skeleton with content. */

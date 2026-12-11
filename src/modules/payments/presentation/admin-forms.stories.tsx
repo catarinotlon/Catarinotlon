@@ -53,6 +53,65 @@ export const EditSummary: Story = {
   },
 };
 
+/** A paid runner offers to revert the payment next to its state, and nowhere else. */
+export const EditOffersRevert: Story = {
+  render: () => (
+    <AdminRegistrationForm
+      mode="edit"
+      action={save}
+      shirtSizes={['Size A']}
+      initial={existing}
+      summary={{
+        account: 'Sofía Ramírez · sofia@example.test',
+        paymentState: 'paid',
+        kitDelivered: false,
+        bibNumber: '48213',
+        revert: {
+          holderName: 'Sofía Ramírez',
+          amountCents: 50000,
+          runnerNames: ['Sofía Ramírez'],
+          blockedByKit: false,
+        },
+      }}
+      revertAction={save}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const paymentRow = canvas.getByText('Pago').closest('div') as HTMLElement;
+
+    await expect(within(paymentRow).getByRole('button', { name: 'Revertir pago' })).toBeVisible();
+    await expect(within(paymentRow).getByText('Pagado')).toBeVisible();
+  },
+};
+
+/** After a reversion, the runner is pending again and the reason stays in view. */
+export const EditShowsRevertReason: Story = {
+  render: () => (
+    <AdminRegistrationForm
+      mode="edit"
+      action={save}
+      shirtSizes={['Size A']}
+      initial={existing}
+      summary={{
+        account: 'Sofía Ramírez · sofia@example.test',
+        paymentState: 'pending',
+        kitDelivered: false,
+        bibNumber: '48213',
+        revertReason: 'El depósito no aparece en el banco',
+      }}
+      revertAction={save}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByText('Motivo de la reversión')).toBeVisible();
+    await expect(canvas.getByText('El depósito no aparece en el banco')).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Revertir pago' })).toBeNull();
+  },
+};
+
 /** A new registration says its number is assigned on save. */
 export const NewSummary: Story = {
   render: () => <AdminRegistrationForm mode="new" action={save} shirtSizes={['Size A']} />,

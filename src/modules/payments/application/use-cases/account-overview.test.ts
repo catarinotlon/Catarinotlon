@@ -46,6 +46,9 @@ const payment = (overrides: Partial<Payment>): Payment => ({
   reviewedBy: null,
   reviewedAt: null,
   rejectionReason: null,
+  revertedBy: null,
+  revertedAt: null,
+  revertReason: null,
   createdAt: at(2),
   ...overrides,
 });
@@ -57,6 +60,13 @@ describe('buildAccountOverview', () => {
     const [panel] = buildAccountOverview([runner('a', 'confirmed')], [], [ticket]);
 
     expect(panel).toMatchObject({ stage: 'confirmed', ticket, rejectionReason: null });
+  });
+
+  it('keeps the ticket out of view once the runner’s payment was reverted', () => {
+    const reverted = payment({ status: 'reverted', revertReason: 'Not in the bank' });
+    const [panel] = buildAccountOverview([runner('a', 'pending_payment')], [reverted], [ticket]);
+
+    expect(panel).toMatchObject({ stage: 'pending_payment', ticket: null });
   });
 
   it('shows an unpaid runner as pending, with no ticket', () => {

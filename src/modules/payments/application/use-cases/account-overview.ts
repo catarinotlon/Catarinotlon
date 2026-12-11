@@ -68,7 +68,10 @@ export function buildAccountOverview(
     return {
       registration,
       stage: rejected ? 'receipt_rejected' : registration.status,
-      ticket: tickets.find((item) => item.registrationId === registration.id) ?? null,
+      ticket:
+        registration.status === 'confirmed'
+          ? (tickets.find((item) => item.registrationId === registration.id) ?? null)
+          : null,
       payment,
       rejectionReason: rejected ? (payment?.rejectionReason ?? null) : null,
     };

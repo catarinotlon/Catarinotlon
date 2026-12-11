@@ -40,6 +40,9 @@ export class DrizzlePaymentRepository implements PaymentRepository {
       rejectionReason: payment.rejectionReason,
       reviewedBy: payment.reviewedBy,
       reviewedAt: payment.reviewedAt,
+      revertReason: payment.revertReason,
+      revertedBy: payment.revertedBy,
+      revertedAt: payment.revertedAt,
       createdAt: payment.createdAt,
     });
     if (payment.registrationIds.length > 0) {
@@ -88,6 +91,9 @@ export class DrizzlePaymentRepository implements PaymentRepository {
         rejectionReason: payment.rejectionReason,
         reviewedBy: payment.reviewedBy,
         reviewedAt: payment.reviewedAt,
+        revertReason: payment.revertReason,
+        revertedBy: payment.revertedBy,
+        revertedAt: payment.revertedAt,
       })
       .where(and(eq(payments.id, payment.id), isNull(payments.deletedAt)));
 
@@ -171,6 +177,9 @@ export class DrizzlePaymentRepository implements PaymentRepository {
       reviewedBy: row.reviewedBy,
       reviewedAt: row.reviewedAt,
       rejectionReason: row.rejectionReason,
+      revertedBy: row.revertedBy,
+      revertedAt: row.revertedAt,
+      revertReason: row.revertReason,
       createdAt: row.createdAt,
     };
   }

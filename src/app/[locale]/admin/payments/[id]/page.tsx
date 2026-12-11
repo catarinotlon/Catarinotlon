@@ -96,6 +96,8 @@ export default async function AdminPaymentPage({ params }: Props) {
             concept: payment.concept,
             rejectionReason: payment.rejectionReason,
             reviewedAt: payment.reviewedAt,
+            revertReason: payment.revertReason,
+            revertedAt: payment.revertedAt,
           }}
           confirmAction={confirmPaymentAction}
           rejectAction={rejectPaymentAction}

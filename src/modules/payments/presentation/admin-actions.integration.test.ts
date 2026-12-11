@@ -8,6 +8,7 @@ import {
 import type { EmailMessage, InMemoryEmailSender } from '@/shared/domain/email';
 import { emailSender } from '@/shared/infrastructure/auth/instance';
 import { signInAction, signUpAction } from '@/modules/identity/presentation/auth-actions';
+import { removeRunnerAction } from '@/modules/registration/presentation/runner-actions';
 import {
   form,
   migrateActionDatabase,
@@ -25,6 +26,8 @@ import {
   deliverKitAction,
   editRegistrationAction,
   rejectPaymentAction,
+  removeRegistrationAction,
+  revertPaymentAction,
   saveSettingsAction,
   undoKitAction,
 } from './admin-actions';
@@ -79,6 +82,19 @@ async function runnerInReview() {
   return { email, registrationId, paymentId: String(payment?.id) };
 }
 
+async function unpaidRunner() {
+  const email = `unpaid-${++counter}@actions.test`;
+  await signUpAndVerify(email);
+  const [row] = await sql(
+    'SELECT r.id FROM registrations r JOIN user u ON u.id = r.owner_id WHERE u.email = ?',
+    [email],
+  );
+  return { email, registrationId: String(row?.id) };
+}
+
+const removal = async (id: string) =>
+  (await sql('SELECT deleted_at, deleted_by FROM registrations WHERE id = ?', [id]))[0];
+
 async function confirmedRunner() {
   const runner = await runnerInReview();
   await asAdmin();
@@ -107,11 +123,13 @@ describe('admin server actions', () => {
     const actions = [
       ['confirmPaymentAction', confirmPaymentAction],
       ['rejectPaymentAction', rejectPaymentAction],
+      ['revertPaymentAction', revertPaymentAction],
       ['deliverKitAction', deliverKitAction],
       ['undoKitAction', undoKitAction],
       ['editRegistrationAction', editRegistrationAction],
       ['createRegistrationAction', createRegistrationAction],
       ['saveSettingsAction', saveSettingsAction],
+      ['removeRegistrationAction', removeRegistrationAction],
     ] as const;
 
     it.each(actions)('%s refuses a signed-out visitor', async (_name, action) => {
@@ -195,6 +213,87 @@ describe('admin server actions', () => {
         fieldErrors: { reason: 'admin.review.reasonRequired' },
       });
       expect(await status(registrationId)).toBe('payment_in_review');
+    });
+  });
+
+  describe('payment reversion', () => {
+    const outbox = () => (emailSender as InMemoryEmailSender).sent as EmailMessage[];
+    const revert = (registrationId: string, fields: Record<string, string> = {}) =>
+      revertPaymentAction(
+        {},
+        form({ registrationId, reason: 'deposit', password: PASSWORD, ...fields }),
+      );
+
+    it('returns the runner to pending, keeps the ticket, and tells the account holder', async () => {
+      const { email, paymentId, registrationId } = await confirmedRunner();
+
+      expect(await revert(registrationId)).toEqual({ done: true });
+
+      expect(await status(registrationId)).toBe('pending_payment');
+      expect(await tickets(registrationId)).toHaveLength(1);
+      expect(
+        await sql('SELECT status, revert_reason FROM payments WHERE id = ?', [paymentId]),
+      ).toEqual([{ status: 'reverted', revert_reason: 'El depósito no aparece en el banco' }]);
+      expect(requestContext.revalidated).toContain('/[locale]/admin:layout');
+      await expect
+        .poll(() =>
+          outbox().some((item) => item.template === 'payment_reverted' && item.to === email),
+        )
+        .toBe(true);
+    });
+
+    it('sends the written reason when the admin picks another one', async () => {
+      const { paymentId, registrationId } = await confirmedRunner();
+
+      await revert(registrationId, { reason: 'other', otherReason: ' Pagó dos veces ' });
+
+      expect(await sql('SELECT revert_reason FROM payments WHERE id = ?', [paymentId])).toEqual([
+        { revert_reason: 'Pagó dos veces' },
+      ]);
+    });
+
+    it('reports a missing reason, written reason, and password at once', async () => {
+      const { registrationId } = await confirmedRunner();
+
+      expect(await revert(registrationId, { reason: '', password: '' })).toEqual({
+        fieldErrors: {
+          reason: 'admin.revert.reasonRequired',
+          password: 'admin.revert.passwordRequired',
+        },
+      });
+      expect(await revert(registrationId, { reason: 'other', otherReason: ' ' })).toEqual({
+        fieldErrors: { otherReason: 'admin.revert.otherReasonRequired' },
+      });
+      expect(await status(registrationId)).toBe('confirmed');
+    });
+
+    it('refuses a wrong password on its field', async () => {
+      const { registrationId } = await confirmedRunner();
+
+      expect(await revert(registrationId, { password: 'not-it' })).toEqual({
+        fieldErrors: { password: 'admin.revert.errors.wrong_password' },
+      });
+      expect(await status(registrationId)).toBe('confirmed');
+    });
+
+    it('refuses while the runner’s kit is delivered', async () => {
+      const { registrationId } = await confirmedRunner();
+      await deliverKitAction({}, form({ registrationId }));
+
+      expect(await revert(registrationId)).toEqual({
+        formError: 'admin.revert.errors.kit_already_delivered',
+      });
+      expect(await status(registrationId)).toBe('confirmed');
+    });
+
+    it('removes the kept ticket when the account holder then removes the runner', async () => {
+      const { email, registrationId } = await confirmedRunner();
+      await revert(registrationId);
+      await signIn(email);
+
+      await redirectOf(() => removeRunnerAction({}, form({ registrationId })));
+
+      expect(await tickets(registrationId)).toEqual([]);
     });
   });
 
@@ -422,6 +521,67 @@ describe('admin server actions', () => {
       ]);
       expect(row?.status).toBe('pending_payment');
       expect(await tickets(String(row?.id))).toEqual([]);
+    });
+  });
+
+  describe('removing an unpaid runner', () => {
+    it('soft-deletes the runner and records the admin, leaving the page to the confirmation', async () => {
+      const { registrationId } = await unpaidRunner();
+      await asAdmin();
+      const admin = await getAdminUser();
+
+      expect(
+        await removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
+      ).toEqual({ done: true });
+
+      const row = await removal(registrationId);
+      expect(row?.deleted_at).not.toBeNull();
+      expect(row?.deleted_by).toBe(admin.ok ? admin.value.id : 'no admin');
+      expect(requestContext.revalidated).toEqual([]);
+    });
+
+    it('asks for the admin’s password', async () => {
+      const { registrationId } = await unpaidRunner();
+      await asAdmin();
+
+      expect(await removeRegistrationAction({}, form({ registrationId }))).toEqual({
+        fieldErrors: { password: 'admin.remove.errors.password_required' },
+      });
+      expect((await removal(registrationId))?.deleted_at).toBeNull();
+    });
+
+    it('keeps the runner when the password is wrong', async () => {
+      const { registrationId } = await unpaidRunner();
+      await asAdmin();
+
+      expect(
+        await removeRegistrationAction({}, form({ registrationId, password: 'wrong-password' })),
+      ).toEqual({ fieldErrors: { password: 'admin.remove.errors.wrong_password' } });
+      expect((await removal(registrationId))?.deleted_at).toBeNull();
+    });
+
+    it('removes a runner whose payment was reverted, with the ticket they kept', async () => {
+      const { registrationId } = await confirmedRunner();
+      await revertPaymentAction(
+        {},
+        form({ registrationId, reason: 'deposit', password: PASSWORD }),
+      );
+      expect(await tickets(registrationId)).toHaveLength(1);
+
+      await removeRegistrationAction({}, form({ registrationId, password: PASSWORD }));
+
+      expect((await removal(registrationId))?.deleted_at).not.toBeNull();
+      expect(await tickets(registrationId)).toEqual([]);
+    });
+
+    it('keeps a runner whose receipt is in review', async () => {
+      const { registrationId } = await runnerInReview();
+      await asAdmin();
+
+      expect(
+        await removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
+      ).toEqual({ formError: 'admin.remove.errors.not_removable' });
+      expect((await removal(registrationId))?.deleted_at).toBeNull();
     });
   });
 

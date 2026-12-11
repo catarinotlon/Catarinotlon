@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { setEventSettings, TEST_SETTINGS, ticketOf, uniqueEmail } from './support/database';
-import { asAdmin, openReview, signIn, signUp, uploadReceipt } from './support/flows';
+import { asAdmin, signIn, signUp, uploadReceipt, confirmPayment } from './support/flows';
 
 const KIT_PICKUP = '/es/admin/entrega-de-kits';
 
@@ -16,9 +16,7 @@ async function confirmedRunner(page: Page, browser: Browser, prefix: string) {
   await signIn(page, email);
   await uploadReceipt(page);
   await asAdmin(browser, async (admin) => {
-    await openReview(admin, name);
-    await admin.getByRole('button', { name: 'Confirmar pago' }).click();
-    await expect(admin.getByText('Pago confirmado')).toBeVisible();
+    await confirmPayment(admin, name);
   });
   return { name, ticket: await ticketOf(email) };
 }

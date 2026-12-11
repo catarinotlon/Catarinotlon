@@ -25,6 +25,10 @@ export {
   type AdminEditDeps,
   type AdminEditError,
   type AdminEditInput,
+  adminRemoveRegistration,
+  type AdminRemoveDeps,
+  type AdminRemoveError,
+  type AdminRemoveInput,
   type RegistrationFilter,
   type RegistrationsCsvHeaders,
   type RegistrationTotals,
@@ -66,6 +70,7 @@ export {
   createRegistration,
   ensureRemovableByOwner,
   returnToPendingPayment,
+  revertConfirmation,
   submitForReview,
   type AccountStage,
   type NewRegistration,
@@ -76,7 +81,9 @@ export {
 export { nextStepAfterSignIn, type NextStep } from './domain/next-step';
 export { selectRegistrations, type RunnerSelection } from './domain/runner-selection';
 export { parseShirtName, type ShirtName } from './domain/shirt-name';
+export type { RunnerTickets } from './application/ports/runner-tickets';
 export { InMemoryRegistrationRepository } from './infrastructure/in-memory-registration-repository';
+export { InMemoryRunnerTickets } from './infrastructure/in-memory-runner-tickets';
 export { InMemoryRegistrationAuditLog } from './infrastructure/in-memory-registration-audit-log';
 export {
   RemoveRunnerButton,

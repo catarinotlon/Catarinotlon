@@ -81,6 +81,59 @@ test.describe('admin event settings', () => {
     });
   });
 
+  test('removes an unpaid runner only with the admin’s password', async ({ browser }) => {
+    const name = `Unpaid ${Date.now()}`;
+    await asAdmin(browser, async (admin) => {
+      await admin.goto('/es/admin/inscripciones/nueva');
+      await admin.getByLabel('Nombre completo del corredor').fill(name);
+      await admin.getByLabel('Talla de playera').selectOption('TEST-M');
+      await admin.getByLabel('Nombre para la playera').fill('Unpaid');
+      await admin.getByRole('button', { name: 'Inscribir corredor' }).click();
+      await expect(admin).toHaveURL(/\/es\/admin$/);
+
+      await admin.getByLabel(/Buscar/).fill(name);
+      await admin.getByRole('button', { name: 'Buscar' }).click();
+      await admin.getByRole('link', { name: `Editar a ${name}` }).click();
+      await admin.getByRole('button', { name: `Eliminar a ${name}` }).click();
+
+      const password = admin.getByLabel('Tu contraseña, para confirmar');
+      await password.fill('wrong-password');
+      await admin.getByRole('button', { name: 'Sí, eliminar' }).click();
+      await expect(admin.getByText('La contraseña no es correcta.')).toBeVisible();
+
+      await password.fill(PASSWORD);
+      await admin.getByRole('button', { name: 'Sí, eliminar' }).click();
+
+      const done = admin.getByRole('dialog', { name: 'Corredor eliminado' });
+      await expect(done).toContainText(`${name} ya no aparece en el panel`);
+      await done.getByRole('button', { name: 'Volver al panel' }).click();
+      await expect(admin).toHaveURL(/\/es\/admin$/);
+      await admin.getByLabel(/Buscar/).fill(name);
+      await admin.getByRole('button', { name: 'Buscar' }).click();
+      await expect(admin.getByText('No hay inscripciones con esos filtros.')).toBeVisible();
+    });
+  });
+
+  test('a paid runner cannot be removed', async ({ browser }) => {
+    const name = `Paid ${Date.now()}`;
+    await asAdmin(browser, async (admin) => {
+      await admin.goto('/es/admin/inscripciones/nueva');
+      await admin.getByLabel('Nombre completo del corredor').fill(name);
+      await admin.getByLabel('Talla de playera').selectOption('TEST-M');
+      await admin.getByLabel('Nombre para la playera').fill('Paid');
+      await admin.getByRole('checkbox', { name: /Ya recibí el pago/ }).check();
+      await admin.getByRole('button', { name: 'Inscribir corredor' }).click();
+      await expect(admin).toHaveURL(/\/es\/admin$/);
+
+      await admin.getByLabel(/Buscar/).fill(name);
+      await admin.getByRole('button', { name: 'Buscar' }).click();
+      await admin.getByRole('link', { name: `Editar a ${name}` }).click();
+
+      await expect(admin.getByRole('heading', { name: 'Editar inscripción' })).toBeVisible();
+      await expect(admin.getByRole('button', { name: `Eliminar a ${name}` })).toHaveCount(0);
+    });
+  });
+
   test('exports registrations as CSV for admins only', async ({ page, browser }) => {
     const anonymous = await page.request.post('/api/admin/exports/registrations', {
       data: { scope: 'all' },
