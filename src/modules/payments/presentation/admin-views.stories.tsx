@@ -102,6 +102,8 @@ const review: PaymentReviewData = {
   concept: 'CATARINOTLON - EMILIO CRUZ',
   rejectionReason: null,
   reviewedAt: null,
+  revertReason: null,
+  revertedAt: null,
 };
 
 const confirm = fn<FormAction>(async () => ({ done: true }));
@@ -152,6 +154,30 @@ export const ReviewDone: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Comprobante rechazado')).toBeVisible();
     await expect(canvas.getByText('Motivo: El monto no coincide')).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Confirmar pago' })).toBeNull();
+  },
+};
+
+/** A confirmed payment that an admin reverted shows why, and when. */
+export const ReviewReverted: Story = {
+  render: () => (
+    <PaymentReviewPanel
+      data={{
+        ...review,
+        status: 'reverted',
+        reviewedAt: new Date('2026-01-15T19:00:00.000Z'),
+        revertReason: 'El depósito no aparece en el banco',
+        revertedAt: new Date('2026-01-16T18:00:00.000Z'),
+      }}
+      confirmAction={confirm}
+      rejectAction={confirm}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Pago revertido')).toBeVisible();
+    await expect(canvas.getByText('Motivo: El depósito no aparece en el banco')).toBeVisible();
+    await expect(canvas.getByText(/Revertido el 16/)).toBeVisible();
     await expect(canvas.queryByRole('button', { name: 'Confirmar pago' })).toBeNull();
   },
 };

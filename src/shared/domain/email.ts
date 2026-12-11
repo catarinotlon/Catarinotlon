@@ -68,6 +68,31 @@ export type EmailMessage = EmailEnvelope &
         readonly data: { reason: string; uploadUrl: string };
       }
     | {
+        readonly template: 'payment_reverted';
+        readonly data: {
+          /** The admin's reason. */
+          reason: string;
+          /** The runners that went back to pending payment. */
+          runners: readonly EmailRunner[];
+          /** The page where the holder pays again. */
+          paymentUrl: string;
+        };
+      }
+    | {
+        readonly template: 'admin_payment_reverted';
+        readonly data: {
+          /** The admin who reverted the payment. */
+          revertedBy: string;
+          /** The account holder whose payment was reverted. */
+          holderName: string;
+          runners: readonly EmailRunner[];
+          amountCents: number;
+          reason: string;
+          /** The admin screen of the registration the payment was reverted from. */
+          registrationUrl: string;
+        };
+      }
+    | {
         readonly template: 'admin_new_receipt';
         readonly data: {
           uploaderName: string;

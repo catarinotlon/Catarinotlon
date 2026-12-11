@@ -52,7 +52,8 @@ export function ticketQrPayload(ticket: Ticket): string {
  * Renders a ticket as a PDF for its owner or an admin.
  *
  * @remarks
- * Anyone else gets the same answer as for a ticket that does not exist.
+ * Anyone else gets the same answer as for a ticket that does not exist, and so
+ * does a ticket whose payment is no longer confirmed, as after a reversion.
  *
  * @param deps - The required ports.
  * @param input - The reader, the ticket, and the locale.
@@ -79,6 +80,7 @@ export async function downloadTicketPdf(
   if (!registration || (!input.isAdmin && registration.ownerId !== input.userId)) {
     return err('ticketing.ticket_not_found');
   }
+  if (registration.status !== 'confirmed') return err('ticketing.ticket_not_found');
 
   const facts = await deps.facts.read({ distance: registration.distance, locale: input.locale });
   return ok(

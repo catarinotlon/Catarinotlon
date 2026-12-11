@@ -15,6 +15,7 @@ import {
 } from '../../domain/registration';
 import { parseShirtName, type ShirtNameRequired } from '../../domain/shirt-name';
 import type { RegistrationRepository } from '../ports/registration-repository';
+import type { RunnerTickets } from '../ports/runner-tickets';
 
 /** Error returned when a registration is missing or belongs to someone else. */
 export type RegistrationNotFound = DomainError<'registration.not_found'>;
@@ -113,9 +114,10 @@ export async function listAccountRunners(
  * Only a runner still waiting for payment can be removed: one covered by a
  * receipt or already confirmed stays. The registration is soft-deleted and
  * records the account holder as who removed it; its bib number is never reused.
+ * A ticket kept from a reverted payment is soft-deleted with it.
  * When the last runner is removed, the account goes back to `incomplete`.
  *
- * @param deps - The registration repository.
+ * @param deps - The registration repository and the runner's ticket remover.
  * @param input - The runner to remove and who is removing it.
  * @returns Nothing, or an expected error.
  *
@@ -125,7 +127,7 @@ export async function listAccountRunners(
  * ```
  */
 export async function removeAccountRunner(
-  deps: Pick<RunnerEditDeps, 'registrations'>,
+  deps: Pick<RunnerEditDeps, 'registrations'> & { readonly runnerTickets: RunnerTickets },
   input: RunnerEdit,
 ): Promise<Result<void, RegistrationNotFound | NotRemovable>> {
   const registration = await findOwned(deps.registrations, input);
@@ -134,6 +136,7 @@ export async function removeAccountRunner(
   const removable = ensureRemovableByOwner(registration);
   if (!removable.ok) return removable;
 
+  await deps.runnerTickets.softDeleteFor(registration.id, input.userId);
   await deps.registrations.softDelete(registration.id, input.userId);
   return ok(undefined);
 }

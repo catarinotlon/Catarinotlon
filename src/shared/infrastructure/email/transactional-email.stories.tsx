@@ -151,6 +151,47 @@ export const ReceiptRejected: Story = {
   play: showsAction('Subir un nuevo comprobante'),
 };
 
+/** Sent to the account holder when an admin reverts their confirmed payment. */
+export const PaymentReverted: Story = {
+  args: {
+    message: {
+      ...envelope,
+      template: 'payment_reverted',
+      data: {
+        reason: 'El depósito no aparece en el banco',
+        runners: [
+          { name: 'Sofía', distance: '5K' },
+          { name: 'Mateo', distance: '3K' },
+        ],
+        paymentUrl: url,
+      },
+    },
+  },
+  play: showsAction('Ver cómo pagar'),
+};
+
+/** Sent to every other admin when an admin reverts a confirmed payment. */
+export const AdminPaymentReverted: Story = {
+  args: {
+    message: {
+      ...envelope,
+      template: 'admin_payment_reverted',
+      data: {
+        revertedBy: 'Ana',
+        holderName: 'Sofía Ramírez',
+        runners: [
+          { name: 'Sofía', distance: '5K' },
+          { name: 'Mateo', distance: '3K' },
+        ],
+        amountCents: 50000,
+        reason: 'El monto no coincide',
+        registrationUrl: url,
+      },
+    },
+  },
+  play: showsAction('Ver la inscripción'),
+};
+
 /** Sent to admins when a receipt is uploaded. */
 export const AdminNewReceipt: Story = {
   args: {

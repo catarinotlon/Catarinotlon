@@ -9,6 +9,7 @@ export type {
   PaymentAvailability,
   PaymentContacts,
   PaymentLinks,
+  PaymentPasswordVerifier,
   PaymentRepositories,
 } from './application/ports/payment-support';
 export {
@@ -44,6 +45,16 @@ export {
   type PaymentNotFound,
   type ReviewPaymentDeps,
 } from './application/use-cases/review-payment';
+export {
+  describePaymentToRevert,
+  findConfirmedPayment,
+  lastRevertReason,
+  revertConfirmedPayment,
+  type RevertPaymentDeps,
+  type RevertPaymentError,
+  type PaymentToRevert,
+  type RevertPaymentInput,
+} from './application/use-cases/revert-payment';
 export {
   submitReceipt,
   type SubmitReceiptDeps,

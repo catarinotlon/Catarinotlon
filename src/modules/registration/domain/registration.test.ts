@@ -10,6 +10,7 @@ import {
   createRegistration,
   ensureRemovableByOwner,
   returnToPendingPayment,
+  revertConfirmation,
   submitForReview,
   type NewRegistration,
   type Registration,
@@ -91,6 +92,28 @@ describe('returnToPendingPayment', () => {
       error: { code: 'registration.not_in_review' },
     });
   });
+});
+
+describe('revertConfirmation', () => {
+  it('returns a confirmed registration to pending payment, keeping its bib number', () => {
+    const confirmed = withStatus('confirmed');
+    const result = revertConfirmation(confirmed);
+
+    expect(result.ok && result.value).toMatchObject({
+      status: 'pending_payment',
+      bibNumber: confirmed.bibNumber,
+    });
+  });
+
+  it.each(['pending_payment', 'payment_in_review'] as const)(
+    'refuses a %s registration',
+    (status) => {
+      expect(revertConfirmation(withStatus(status))).toEqual({
+        ok: false,
+        error: { code: 'registration.not_confirmed' },
+      });
+    },
+  );
 });
 
 describe('confirmRegistration', () => {

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 
 import {
@@ -12,6 +12,7 @@ import {
   getEventSettings,
   markKitDelivered,
   rejectPayment,
+  revertPayment,
   saveEventSettings,
   undoKit,
 } from '@/composition';
@@ -111,6 +112,68 @@ export async function rejectPaymentAction(_state: FormState, data: FormData): Pr
     reason,
   });
   return result.ok ? savedAdminData() : paymentError(result.error.code);
+}
+
+const REVERT_REASONS = ['deposit', 'amount', 'account', 'other'] as const;
+
+const revertSchema = z
+  .object({
+    reason: z.enum(REVERT_REASONS, { error: 'admin.revert.reasonRequired' }),
+    otherReason: z.string(),
+    password: z.string().min(1, 'admin.revert.passwordRequired'),
+  })
+  .refine((fields) => fields.reason !== 'other' || fields.otherReason.length > 0, {
+    path: ['otherReason'],
+    message: 'admin.revert.otherReasonRequired',
+  });
+
+const REVERT_ERRORS: Readonly<Record<string, FormState>> = {
+  'payments.password_required': { fieldErrors: { password: 'admin.revert.passwordRequired' } },
+  'payments.wrong_password': { fieldErrors: { password: 'admin.revert.errors.wrong_password' } },
+  'payments.revert_reason_required': { fieldErrors: { reason: 'admin.revert.reasonRequired' } },
+  'payments.kit_already_delivered': {
+    formError: 'admin.revert.errors.kit_already_delivered',
+  },
+};
+
+/**
+ * Reverts the confirmed payment that covers a registration.
+ *
+ * @remarks
+ * The admin picks one of the listed reasons or writes another, and re-enters
+ * their password. A listed reason is stored in the admin's language.
+ *
+ * @param _state - The previous form state.
+ * @param data - The submitted form.
+ * @returns The done state, or an error.
+ */
+export async function revertPaymentAction(_state: FormState, data: FormData): Promise<FormState> {
+  const admin = await getAdminUser();
+  if (!admin.ok) return NOT_AUTHORIZED;
+
+  const parsed = revertSchema.safeParse({
+    reason: text(data, 'reason'),
+    otherReason: text(data, 'otherReason'),
+    password: String(data.get('password') ?? ''),
+  });
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
+    return { fieldErrors };
+  }
+
+  const { reason, otherReason, password } = parsed.data;
+  const t = await getTranslations({ locale: await getLocale(), namespace: 'admin.revert.reasons' });
+  const result = await revertPayment({
+    registrationId: text(data, 'registrationId'),
+    adminId: admin.value.id,
+    reason: reason === 'other' ? otherReason : t(reason),
+    password,
+  });
+  if (result.ok) return savedAdminData();
+  return (
+    REVERT_ERRORS[result.error.code] ?? { formError: 'admin.revert.errors.no_confirmed_payment' }
+  );
 }
 
 /**

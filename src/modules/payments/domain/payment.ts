@@ -37,7 +37,7 @@ export interface NewPayment {
 }
 
 /** The review state of a payment. */
-export type PaymentStatus = 'in_review' | 'confirmed' | 'rejected';
+export type PaymentStatus = 'in_review' | 'confirmed' | 'rejected' | 'reverted';
 
 /** One bank transfer, backed by a receipt, covering one or more registrations. */
 export interface Payment {
@@ -63,6 +63,12 @@ export interface Payment {
   readonly reviewedAt: Date | null;
   /** The admin's reason, when rejected. */
   readonly rejectionReason: string | null;
+  /** The admin who reverted the confirmed payment. */
+  readonly revertedBy: string | null;
+  /** When the confirmed payment was reverted. */
+  readonly revertedAt: Date | null;
+  /** The admin's reason, when reverted. */
+  readonly revertReason: string | null;
   /** When the payment was created. */
   readonly createdAt: Date;
 }
@@ -81,6 +87,10 @@ export type NothingToPay = DomainError<'payments.nothing_to_pay'>;
 export type PaymentNotInReview = DomainError<'payments.not_in_review'>;
 /** Error returned when a rejection has no reason. */
 export type RejectionReasonRequired = DomainError<'payments.rejection_reason_required'>;
+/** Error returned when a payment that is not confirmed is reverted. */
+export type PaymentNotConfirmed = DomainError<'payments.not_confirmed'>;
+/** Error returned when a reversion has no reason. */
+export type RevertReasonRequired = DomainError<'payments.revert_reason_required'>;
 
 /**
  * Creates a payment under review.
@@ -112,6 +122,9 @@ export function createPayment(input: NewPayment): Result<Payment, NothingToPay> 
     reviewedBy: null,
     reviewedAt: null,
     rejectionReason: null,
+    revertedBy: null,
+    revertedAt: null,
+    revertReason: null,
     createdAt: input.createdAt,
   });
 }
@@ -177,5 +190,33 @@ export function rejectPayment(
     rejectionReason: reason,
     reviewedBy: review.reviewerId,
     reviewedAt: review.at,
+  });
+}
+
+/**
+ * Reverts a confirmed payment, for example one confirmed by mistake.
+ *
+ * @remarks
+ * The original confirmation stays on record next to who reverted it, when, and why.
+ *
+ * @param payment - The payment.
+ * @param review - The reason, who reverted it, and when.
+ * @returns The reverted payment, or an error code.
+ */
+export function revertPayment(
+  payment: Payment,
+  review: PaymentReview & { readonly reason: string },
+): Result<Payment, PaymentNotConfirmed | RevertReasonRequired> {
+  if (payment.status !== 'confirmed') return err('payments.not_confirmed');
+
+  const reason = review.reason.trim();
+  if (!reason) return err('payments.revert_reason_required');
+
+  return ok({
+    ...payment,
+    status: 'reverted',
+    revertReason: reason,
+    revertedBy: review.reviewerId,
+    revertedAt: review.at,
   });
 }

@@ -63,7 +63,8 @@ function unwrap<T>(result: Result<T>, paymentId: string): T {
  * Confirms a payment: every covered registration is confirmed and gets a ticket.
  *
  * @remarks
- * This is the only path to `confirmed` for a paid registration. All writes share
+ * This is the only path to `confirmed` for a paid registration. A runner whose
+ * earlier payment was reverted gets their existing ticket back, not a new one. All writes share
  * one transaction, and the emails go out after it commits. The caller must have
  * verified that `adminId` is an admin.
  *
@@ -92,13 +93,14 @@ export async function confirmPaymentReview(
     const issued: { registration: Registration; ticket: Ticket }[] = [];
     for (const registration of covered) {
       const updated = unwrap(confirmRegistration(registration), payment.id);
-      const ticket: Ticket = {
+      const kept = await tickets.findByRegistration(registration.id);
+      const ticket: Ticket = kept ?? {
         id: deps.ids.uuid(),
         registrationId: registration.id,
         issuedAt: now,
       };
       await registrations.update(updated);
-      await tickets.insert(ticket);
+      if (!kept) await tickets.insert(ticket);
       issued.push({ registration: updated, ticket });
     }
     await payments.update(confirmed.value);

@@ -32,7 +32,8 @@
     "removing": "Quitando…",
     "loadingAccount": "Cargando tu cuenta…",
     "generatingPdf": "Generando PDF…",
-    "generatingCsv": "Generando CSV…"
+    "generatingCsv": "Generando CSV…",
+    "reverting": "Revirtiendo…"
   },
   "theme": {
     "toDark": "Cambiar a tema oscuro",
@@ -289,6 +290,14 @@
       "nextTitle": "Qué hacer ahora",
       "nextBody": "Entra a tu cuenta, revisa los datos de la transferencia y sube el comprobante correcto. Si ya transferiste y crees que es un error, escríbenos."
     },
+    "payment_reverted": {
+      "subject": "Tu pago volvió a pendiente",
+      "title": "Tu pago volvió a pendiente",
+      "body": "Revisamos de nuevo tu Transferencia (SPEI) y regresamos tu pago a pendiente. Tus corredores siguen inscritos y conservan su número de corredor.",
+      "nextTitle": "Qué pasa ahora",
+      "nextBody": "Mientras el pago esté pendiente, sus boletos no sirven para recoger el kit (la playera personalizada y el número de corredor, el día de la carrera). Cuando confirmemos un nuevo pago, los mismos boletos vuelven a funcionar.",
+      "cta": "Ver cómo pagar"
+    },
     "admin_new_receipt": {
       "subject": "Nuevo comprobante por revisar: {uploaderName}",
       "title": "Nuevo comprobante por revisar",
@@ -299,6 +308,15 @@
       "note": "El comprobante no viaja en este correo: se abre desde el panel, con tu sesión de administrador.",
       "covers": "Corredores que cubre",
       "coversValue": "{count} · {names}"
+    },
+    "admin_payment_reverted": {
+      "subject": "Se revirtió un pago: {holderName}",
+      "title": "Se revirtió un pago confirmado",
+      "body": "{revertedBy} regresó a pendiente el pago de {holderName}. Te avisamos porque un pago confirmado no debería cambiar sin que el equipo lo sepa.",
+      "covers": "Corredores que cubre",
+      "coversValue": "{count} · {names}",
+      "cta": "Ver la inscripción",
+      "note": "El titular ya recibió un correo con el mismo motivo. Este aviso les llega a todos los administradores, menos a quien hizo el cambio."
     },
     "bank_data_changed": {
       "subject": "Cambiaron los datos de pago del Catarinotlón",
@@ -701,9 +719,41 @@
       "confirmed": "Pago confirmado",
       "rejected": "Comprobante rechazado",
       "rejectedReason": "Motivo: {reason}",
+      "reverted": "Pago revertido",
+      "revertedAt": "Revertido el {date}",
       "reviewedBy": "Revisado el {date}",
       "reasonRequired": "Escribe el motivo del rechazo.",
       "pdfPreview": "Este comprobante es un PDF. Ábrelo en tamaño completo para compararlo con tu banca."
+    },
+    "revert": {
+      "button": "Revertir pago",
+      "title": "¿Revertir el pago?",
+      "body": "Este pago de {amount} cubre a {names}. Vuelven a pago pendiente: sus boletos quedan suspendidos y conservan su número.",
+      "reasonLegend": "¿Por qué lo reviertes? (obligatorio)",
+      "reasons": {
+        "deposit": "El depósito no aparece en el banco",
+        "amount": "El monto no coincide",
+        "account": "Lo confirmé en la cuenta equivocada",
+        "other": "Otro motivo"
+      },
+      "otherReason": "Escribe el motivo",
+      "otherReasonPlaceholder": "Explica qué pasó. Lo leerán el titular y los demás administradores.",
+      "reasonRequired": "Elige un motivo para poder revertir.",
+      "otherReasonRequired": "Escribe el motivo para poder revertir.",
+      "notifyTitle": "Al confirmar se envía un correo con el motivo a:",
+      "notifyHolder": "{name}, titular de la cuenta",
+      "notifyAdmins": "Los otros administradores",
+      "password": "Confirma con tu contraseña",
+      "passwordRequired": "Escribe tu contraseña para revertir el pago.",
+      "confirm": "Revertir pago",
+      "cancel": "Cancelar",
+      "done": "Revertimos el pago. Avisamos por correo al titular y a los otros administradores.",
+      "blockedByKit": "Para revertir el pago, primero deshaz la entrega del kit en Entrega de kits.",
+      "errors": {
+        "wrong_password": "La contraseña no es correcta.",
+        "kit_already_delivered": "No se puede revertir: un kit de este pago ya se entregó. Deshaz la entrega primero.",
+        "no_confirmed_payment": "Este corredor no tiene un pago confirmado que revertir."
+      }
     },
     "form": {
       "editMeta": "Editar inscripción · Admin",
@@ -724,6 +774,7 @@
       "account": "Cuenta",
       "noAccount": "Sin cuenta",
       "payment": "Pago",
+      "revertReason": "Motivo de la reversión",
       "kit": "Kit",
       "bib": "Número de corredor",
       "cancel": "Cancelar",
