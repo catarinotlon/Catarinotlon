@@ -1,14 +1,18 @@
 /**
- * How the bib numbers are laid out on letter paper.
+ * How the bib numbers are laid out on paper.
  *
  * @remarks
  * `full`: one bib per letter sheet. `half`: two bibs per letter sheet, one on
- * each half-letter half.
+ * each half-letter half. `tabloid`: four bibs per tabloid ("doble carta",
+ * 11 × 17 in) sheet, each on a half-letter quarter.
  */
-export type BibLayout = 'full' | 'half';
+export type BibLayout = 'full' | 'half' | 'tabloid';
 
 /** Every layout, for validation at the edges. */
-export const BIB_LAYOUTS: readonly BibLayout[] = ['full', 'half'];
+export const BIB_LAYOUTS: readonly BibLayout[] = ['full', 'half', 'tabloid'];
+
+/** The paper a bib print uses: letter (8.5 × 11 in) or tabloid (11 × 17 in). */
+export type BibPaper = 'letter' | 'tabloid';
 
 /** A bib number to print: the number and the distance shown beside it. */
 export interface PrintableBib {
@@ -18,7 +22,7 @@ export interface PrintableBib {
   readonly distance: string;
 }
 
-const BIBS_PER_SHEET: Readonly<Record<BibLayout, number>> = { full: 1, half: 2 };
+const BIBS_PER_SHEET: Readonly<Record<BibLayout, number>> = { full: 1, half: 2, tabloid: 4 };
 
 /**
  * Orders bibs the way they come out of the printer.
@@ -37,12 +41,32 @@ export function orderBibs<T extends PrintableBib>(bibs: readonly T[]): T[] {
 }
 
 /**
- * Counts the letter sheets a print needs.
+ * Counts the sheets a print needs, on the paper its layout uses.
  *
  * @param count - How many bibs will be printed.
- * @param layout - One or two bibs per sheet.
- * @returns The number of letter sheets.
+ * @param layout - One, two, or four bibs per sheet.
+ * @returns The number of sheets.
  */
 export function sheetsFor(count: number, layout: BibLayout): number {
-  return Math.ceil(count / BIBS_PER_SHEET[layout]);
+  return Math.ceil(count / bibsPerSheet(layout));
+}
+
+/**
+ * How many bibs fit on one sheet of a layout.
+ *
+ * @param layout - The layout.
+ * @returns One for `full`, two for `half`, four for `tabloid`.
+ */
+export function bibsPerSheet(layout: BibLayout): number {
+  return BIBS_PER_SHEET[layout];
+}
+
+/**
+ * The paper a layout prints on.
+ *
+ * @param layout - One, two, or four bibs per sheet.
+ * @returns `tabloid` for four per sheet, `letter` otherwise.
+ */
+export function paperFor(layout: BibLayout): BibPaper {
+  return layout === 'tabloid' ? 'tabloid' : 'letter';
 }

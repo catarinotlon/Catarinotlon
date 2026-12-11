@@ -15,7 +15,7 @@ import {
 import { LOGO_MARK_VIEW_BOX, logoMarkShapes } from '@/shared/domain/logo-mark';
 
 import type { BibSheetDocument, BibSheetRenderer } from '../application/ports/bib-sheet-renderer';
-import type { BibLayout, PrintableBib } from '../domain/bib-sheet';
+import { bibsPerSheet, type BibLayout, type PrintableBib } from '../domain/bib-sheet';
 import { bibCornerRadius, bibNumberSize, bibSheetGeometry, type Size } from './bib-sheet-geometry';
 import './pdf-fonts';
 
@@ -150,7 +150,7 @@ function Bib({ bib, size }: { bib: PrintableBib; size: Size }) {
   );
 }
 
-/** One letter sheet with one bib, or two bibs and the line to cut them apart. */
+/** One sheet with its bibs and the dashed lines to cut them apart. */
 function Sheet({ layout, bibs }: { layout: BibLayout; bibs: readonly PrintableBib[] }) {
   const geometry = bibSheetGeometry(layout);
   const slot = {
@@ -160,37 +160,42 @@ function Sheet({ layout, bibs }: { layout: BibLayout; bibs: readonly PrintableBi
     justifyContent: 'center',
   } as const;
   return (
-    <Page size="LETTER" orientation={geometry.orientation} style={{ backgroundColor: WHITE }}>
+    <Page
+      size={geometry.paper}
+      orientation={geometry.orientation}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: WHITE }}
+    >
       {bibs.map((bib) => (
         <View key={bib.bibNumber} style={slot}>
           <Bib bib={bib} size={geometry.bib} />
         </View>
       ))}
-      {layout === 'half' && (
+      {geometry.cutLines.map((line) => (
         <Svg
-          width={geometry.slot.width}
-          height={1}
-          style={{ position: 'absolute', top: geometry.slot.height, left: 0 }}
+          key={`${line.x1},${line.y1}`}
+          width={Math.max(line.x2 - line.x1, 1)}
+          height={Math.max(line.y2 - line.y1, 1)}
+          style={{ position: 'absolute', top: line.y1, left: line.x1 }}
         >
           <Line
-            x1={0}
-            y1={0.5}
-            x2={geometry.slot.width}
-            y2={0.5}
+            x1={line.x1 === line.x2 ? 0.5 : 0}
+            y1={line.y1 === line.y2 ? 0.5 : 0}
+            x2={line.x1 === line.x2 ? 0.5 : line.x2 - line.x1}
+            y2={line.y1 === line.y2 ? 0.5 : line.y2 - line.y1}
             stroke={CUT_LINE}
             strokeWidth={0.75}
             strokeDasharray="6 4"
           />
         </Svg>
-      )}
+      ))}
     </Page>
   );
 }
 
-function pairs<T>(items: readonly T[]): T[][] {
+function chunks<T>(items: readonly T[], size: number): T[][] {
   const result: T[][] = [];
-  for (let index = 0; index < items.length; index += 2) {
-    result.push(items.slice(index, index + 2));
+  for (let index = 0; index < items.length; index += size) {
+    result.push(items.slice(index, index + size));
   }
   return result;
 }
@@ -201,18 +206,16 @@ function pairs<T>(items: readonly T[]): T[][] {
  * @remarks
  * Draws each bib like the site's race bib (black, the site's logo mark and the
  * event name, the distance in a pill, the number as large as fits, and the
- * dotted red ribbon) on letter paper, filling the sheet up to a quarter-inch
- * margin: one per landscape sheet, or two per portrait sheet, one on each
- * half-letter half, with a dashed line to cut along.
+ * dotted red ribbon), filling each slot up to a quarter-inch margin: one per
+ * landscape letter sheet, two per portrait letter sheet (one on each
+ * half-letter half), or four per landscape tabloid sheet (two by two), with
+ * dashed lines to cut along.
  */
 export class ReactPdfBibSheetRenderer implements BibSheetRenderer {
   async render(document: BibSheetDocument): Promise<Uint8Array> {
     const buffer = await renderToBuffer(
       <Document title="CATARINOTLÓN 2026">
-        {(document.layout === 'full'
-          ? document.bibs.map((bib) => [bib])
-          : pairs(document.bibs)
-        ).map((sheet) => (
+        {chunks(document.bibs, bibsPerSheet(document.layout)).map((sheet) => (
           <Sheet key={sheet[0]!.bibNumber} layout={document.layout} bibs={sheet} />
         ))}
       </Document>,

@@ -25,9 +25,12 @@ export {
 export type { TicketDocument, TicketPdfRenderer } from './application/ports/ticket-pdf-renderer';
 export {
   BIB_LAYOUTS,
+  bibsPerSheet,
   orderBibs,
+  paperFor,
   sheetsFor,
   type BibLayout,
+  type BibPaper,
   type PrintableBib,
 } from './domain/bib-sheet';
 export type { KitPickup } from './domain/kit-pickup';

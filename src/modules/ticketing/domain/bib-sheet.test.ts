@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { orderBibs, sheetsFor } from './bib-sheet';
+import { bibsPerSheet, orderBibs, paperFor, sheetsFor } from './bib-sheet';
 
 describe('orderBibs', () => {
   it('puts every 3K before the 5K, each from the lowest number up', () => {
@@ -40,7 +40,31 @@ describe('sheetsFor', () => {
     expect(sheetsFor(4, 'half')).toBe(2);
   });
 
+  it('fits four half-letter bibs on each tabloid sheet, rounding up', () => {
+    expect(sheetsFor(4, 'tabloid')).toBe(1);
+    expect(sheetsFor(5, 'tabloid')).toBe(2);
+  });
+
   it('needs no sheet for no bibs', () => {
     expect(sheetsFor(0, 'half')).toBe(0);
+  });
+});
+
+describe('paperFor', () => {
+  it('prints one or two per sheet on letter paper', () => {
+    expect(paperFor('full')).toBe('letter');
+    expect(paperFor('half')).toBe('letter');
+  });
+
+  it('prints four per sheet on tabloid (double letter) paper', () => {
+    expect(paperFor('tabloid')).toBe('tabloid');
+  });
+});
+
+describe('bibsPerSheet', () => {
+  it('puts one, two, or four bibs on each sheet', () => {
+    expect(bibsPerSheet('full')).toBe(1);
+    expect(bibsPerSheet('half')).toBe(2);
+    expect(bibsPerSheet('tabloid')).toBe(4);
   });
 });
