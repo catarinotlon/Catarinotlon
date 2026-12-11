@@ -33,7 +33,8 @@
     "loadingAccount": "Loading your account…",
     "generatingPdf": "Creating PDF…",
     "generatingCsv": "Creating CSV…",
-    "reverting": "Reverting…"
+    "reverting": "Reverting…",
+    "loadingRegistration": "Loading the registration…"
   },
   "theme": {
     "toDark": "Switch to dark theme",
@@ -747,13 +748,15 @@
       "passwordRequired": "Enter your password to revert the payment.",
       "confirm": "Revert payment",
       "cancel": "Cancel",
-      "done": "We reverted the payment and emailed the account holder and the other admins.",
       "blockedByKit": "To revert the payment, first undo the kit delivery in Kit pickup.",
       "errors": {
         "wrong_password": "That password is not correct.",
         "kit_already_delivered": "It cannot be reverted: a kit in this payment was already delivered. Undo the delivery first.",
         "no_confirmed_payment": "This runner has no confirmed payment to revert."
-      }
+      },
+      "doneTitle": "Payment reverted",
+      "doneBody": "{names} {count, plural, one {is} other {are}} back to pending payment. We emailed {holder} and the other admins.",
+      "doneContinue": "See the registration"
     },
     "form": {
       "editMeta": "Edit registration · Admin",

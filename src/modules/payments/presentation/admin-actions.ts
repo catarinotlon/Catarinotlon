@@ -141,7 +141,8 @@ const REVERT_ERRORS: Readonly<Record<string, FormState>> = {
  *
  * @remarks
  * The admin picks one of the listed reasons or writes another, and re-enters
- * their password. A listed reason is stored in the admin's language.
+ * their password. A listed reason is stored in the admin's language. It does
+ * not reload the page: the confirmation screen does, once the admin moves on.
  *
  * @param _state - The previous form state.
  * @param data - The submitted form.
@@ -170,7 +171,9 @@ export async function revertPaymentAction(_state: FormState, data: FormData): Pr
     reason: reason === 'other' ? otherReason : t(reason),
     password,
   });
-  if (result.ok) return savedAdminData();
+  // No revalidation here: the page would drop the confirmation screen at once. The screen
+  // reloads the page itself when the admin moves on.
+  if (result.ok) return { done: true };
   return (
     REVERT_ERRORS[result.error.code] ?? { formError: 'admin.revert.errors.no_confirmed_payment' }
   );

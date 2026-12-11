@@ -33,7 +33,8 @@
     "loadingAccount": "Cargando tu cuenta…",
     "generatingPdf": "Generando PDF…",
     "generatingCsv": "Generando CSV…",
-    "reverting": "Revirtiendo…"
+    "reverting": "Revirtiendo…",
+    "loadingRegistration": "Cargando la inscripción…"
   },
   "theme": {
     "toDark": "Cambiar a tema oscuro",
@@ -747,13 +748,15 @@
       "passwordRequired": "Escribe tu contraseña para revertir el pago.",
       "confirm": "Revertir pago",
       "cancel": "Cancelar",
-      "done": "Revertimos el pago. Avisamos por correo al titular y a los otros administradores.",
       "blockedByKit": "Para revertir el pago, primero deshaz la entrega del kit en Entrega de kits.",
       "errors": {
         "wrong_password": "La contraseña no es correcta.",
         "kit_already_delivered": "No se puede revertir: un kit de este pago ya se entregó. Deshaz la entrega primero.",
         "no_confirmed_payment": "Este corredor no tiene un pago confirmado que revertir."
-      }
+      },
+      "doneTitle": "Pago revertido",
+      "doneBody": "{names} {count, plural, one {vuelve} other {vuelven}} a pago pendiente. Avisamos por correo a {holder} y a los otros administradores.",
+      "doneContinue": "Ver la inscripción"
     },
     "form": {
       "editMeta": "Editar inscripción · Admin",

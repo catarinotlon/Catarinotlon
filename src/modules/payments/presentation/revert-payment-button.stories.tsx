@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import type { FormAction } from '@/shared/ui/form-state';
@@ -16,6 +17,12 @@ const meta = {
     runnerNames: ['Sofía Ramírez', 'Mateo Ramírez'],
     blockedByKit: false,
     action: fn<FormAction>(async () => ({ done: true })),
+    settleAfterMs: 60_000,
+  },
+  parameters: { nextjs: { appDirectory: true } },
+  beforeEach: () => {
+    getRouter().push.mockClear();
+    getRouter().refresh.mockClear();
   },
 } satisfies Meta<typeof RevertPaymentButton>;
 
@@ -93,6 +100,60 @@ export const SendsTheReversion: Story = {
       reason: 'amount',
       password: 'secret-1',
     });
+  },
+};
+
+async function revert(canvasElement: HTMLElement) {
+  const inDialog = within(await open(canvasElement));
+  await userEvent.click(inDialog.getByRole('radio', { name: 'El monto no coincide' }));
+  await userEvent.type(inDialog.getByLabelText('Confirma con tu contraseña'), 'secret-1');
+  await userEvent.click(inDialog.getByRole('button', { name: 'Revertir pago' }));
+  return page().findByRole('dialog', { name: 'Pago revertido' });
+}
+
+/** Once reverted, the red full-screen confirmation says who is pending again and who was told. */
+export const ShowsReverted: Story = {
+  play: async ({ canvasElement }) => {
+    const done = await revert(canvasElement);
+
+    await expect(done).toBeVisible();
+    await expect(done).toHaveAccessibleDescription(
+      'Sofía Ramírez y Mateo Ramírez vuelven a pago pendiente. Avisamos por correo a Sofía Ramírez y a los otros administradores.',
+    );
+    await expect(done.querySelector('[data-glyph="undo"]')).not.toBeNull();
+    await expect(page().queryByRole('dialog', { name: '¿Revertir el pago?' })).toBeNull();
+  },
+};
+
+/** One runner reads in the singular. */
+export const ShowsRevertedForOne: Story = {
+  args: { runnerNames: ['Sofía Ramírez'] },
+  play: async ({ canvasElement }) => {
+    await expect(await revert(canvasElement)).toHaveAccessibleDescription(
+      'Sofía Ramírez vuelve a pago pendiente. Avisamos por correo a Sofía Ramírez y a los otros administradores.',
+    );
+  },
+};
+
+/** "See the registration" reloads the page in place, once. */
+export const ContinueRefreshes: Story = {
+  play: async ({ canvasElement }) => {
+    const done = await revert(canvasElement);
+    const button = within(done).getByRole('button', { name: 'Ver la inscripción' });
+    await userEvent.click(button);
+    await userEvent.click(button, { pointerEventsCheck: 0 });
+
+    await expect(getRouter().refresh).toHaveBeenCalledTimes(1);
+    await expect(getRouter().push).not.toHaveBeenCalled();
+  },
+};
+
+/** Nobody has to press anything: the page reloads by itself after a pause. */
+export const RefreshesByItself: Story = {
+  args: { settleAfterMs: 20 },
+  play: async ({ canvasElement }) => {
+    await revert(canvasElement);
+    await waitFor(() => expect(getRouter().refresh).toHaveBeenCalledTimes(1));
   },
 };
 

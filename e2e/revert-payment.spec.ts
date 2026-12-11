@@ -40,7 +40,12 @@ test.describe('payment reversion', () => {
       await dialog.getByLabel('Confirma con tu contraseña').fill(PASSWORD);
       await dialog.getByRole('button', { name: 'Revertir pago' }).click();
 
-      await expect(dialog).toBeHidden({ timeout: 15_000 });
+      const done = admin.getByRole('dialog', { name: 'Pago revertido' });
+      await expect(done).toBeVisible({ timeout: 15_000 });
+      await expect(done).toContainText(`${runner.name} vuelve a pago pendiente`);
+      await done.getByRole('button', { name: 'Ver la inscripción' }).click();
+
+      await expect(done).toBeHidden({ timeout: 15_000 });
       await expect(admin.getByText('Motivo de la reversión')).toBeVisible();
       await expect(admin.getByText('El monto no coincide')).toBeVisible();
       await expect(admin.getByRole('button', { name: 'Revertir pago' })).toHaveCount(0);

@@ -5,9 +5,12 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom';
 
 import { formatMoney } from '@/i18n/money';
+import { useRouter } from '@/i18n/navigation';
+import { ActionDoneScreen } from '@/shared/ui/action-done-screen';
 import { Button } from '@/shared/ui/button';
 import { FormAlert, TextAreaField, TextField } from '@/shared/ui/form-fields';
 import type { FormAction } from '@/shared/ui/form-state';
+import { useActionDone, DEFAULT_SETTLE_MS } from '@/shared/ui/use-action-done';
 import { useStickyForm } from '@/shared/ui/use-sticky-form';
 
 const REASONS = ['deposit', 'amount', 'account', 'other'] as const;
@@ -29,6 +32,8 @@ export interface RevertPaymentButtonProps {
   blockedByKit: boolean;
   /** Reverts the payment from the submitted form. */
   action: FormAction;
+  /** How long the confirmation shows before the page reloads, in milliseconds. */
+  settleAfterMs?: number;
 }
 
 /**
@@ -39,7 +44,9 @@ export interface RevertPaymentButtonProps {
  * gets the email, one required reason (radio buttons, with "another reason"
  * asking for words), and the password. Nothing changes until the admin
  * confirms. A delivered kit disables the button and says what to do first.
- * The names are masked in recordings.
+ * Once reverted, the red full-screen confirmation says who is pending again
+ * and who was emailed, then the page reloads in place. The names are masked
+ * in recordings.
  *
  * @param props - The payment's facts and the action.
  * @returns The button, its note, and the dialog.
@@ -51,6 +58,7 @@ export function RevertPaymentButton({
   runnerNames,
   blockedByKit,
   action,
+  settleAfterMs = DEFAULT_SETTLE_MS,
 }: RevertPaymentButtonProps) {
   const t = useTranslations('admin.revert');
   const busy = useTranslations('busy');
@@ -62,6 +70,10 @@ export function RevertPaymentButton({
   const [reason, setReason] = useState<Reason | null>(null);
   const [otherReason, setOtherReason] = useState('');
   const { state, formAction, onSubmit, pending } = useStickyForm(action);
+  const router = useRouter();
+  const trigger = useRef<HTMLDivElement>(null);
+  const done = useActionDone(() => router.refresh(), settleAfterMs);
+  const { show } = done;
 
   const mounted = useSyncExternalStore(
     subscribeToNothing,
@@ -69,8 +81,10 @@ export function RevertPaymentButton({
     () => false,
   );
   useEffect(() => {
-    if (state.done) dialog.current?.close();
-  }, [state]);
+    if (!state.done) return;
+    dialog.current?.close();
+    show(trigger.current);
+  }, [state, show]);
 
   const ready = reason !== null && (reason !== 'other' || otherReason.trim().length > 0);
   const error = (field: string) => {
@@ -176,7 +190,7 @@ export function RevertPaymentButton({
   );
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div ref={trigger} className="flex flex-col items-end gap-1">
       <Button
         variant="outline"
         disabled={blockedByKit}
@@ -189,6 +203,22 @@ export function RevertPaymentButton({
         <p className="m-0 max-w-xs text-right text-sm text-muted-foreground">{t('blockedByKit')}</p>
       )}
       {mounted && createPortal(question, document.body)}
+      {done.shown && (
+        <ActionDoneScreen
+          title={t('doneTitle')}
+          body={t('doneBody', {
+            names: format.list(runnerNames, { type: 'conjunction' }),
+            count: runnerNames.length,
+            holder: holderName,
+          })}
+          continueLabel={t('doneContinue')}
+          leavingLabel={busy('loadingRegistration')}
+          glyph="undo"
+          onContinue={done.moveOn}
+          leaving={done.leaving}
+          {...done.shown}
+        />
+      )}
     </div>
   );
 }
