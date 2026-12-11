@@ -107,26 +107,37 @@ function csvCell(value: string): string {
 const csvRows = (rows: readonly (readonly string[])[]): string =>
   rows.map((row) => `${row.map(csvCell).join(',')}\r\n`).join('');
 
-const confirmedOnly = (all: readonly Registration[]): Registration[] =>
-  all.filter((item) => item.status === 'confirmed');
+/** The localized column titles of the registrations export. */
+export type RegistrationsCsvHeaders = Readonly<
+  Record<'bibNumber' | 'runnerName' | 'distance' | 'shirtSize' | 'shirtName' | 'status', string>
+>;
+
+/** The localized column titles of the shirt names export. */
+export type ShirtNamesCsvHeaders = Readonly<
+  Record<'shirtSize' | 'shirtName' | 'runnerName', string>
+>;
+
+/** The localized name of each registration status, for the exports. */
+export type StatusLabels = Readonly<Record<RegistrationStatus, string>>;
 
 /**
  * Builds the registrations export.
  *
  * @remarks
- * Only runners whose payment an admin confirmed are exported. Names are
- * untrusted, so cells that a spreadsheet would run as a formula are
- * neutralized. The file is generated on request and never stored.
+ * Writes every registration it is given: which runners go in is decided by
+ * the admin's selection before. Names are untrusted, so cells that a
+ * spreadsheet would run as a formula are neutralized. The file is generated
+ * on request and never stored.
  *
- * @param all - The registrations.
+ * @param all - The registrations to export.
  * @param headers - The localized column titles.
+ * @param statuses - The localized name of each status.
  * @returns CSV text.
  */
 export function buildRegistrationsCsv(
   all: readonly Registration[],
-  headers: Readonly<
-    Record<'bibNumber' | 'runnerName' | 'distance' | 'shirtSize' | 'shirtName' | 'status', string>
-  >,
+  headers: RegistrationsCsvHeaders,
+  statuses: StatusLabels,
 ): string {
   return csvRows([
     [
@@ -137,13 +148,13 @@ export function buildRegistrationsCsv(
       headers.shirtName,
       headers.status,
     ],
-    ...confirmedOnly(all).map((item) => [
+    ...all.map((item) => [
       item.bibNumber,
       item.runnerName,
       item.distance,
       item.shirtSize,
       item.shirtName,
-      item.status,
+      statuses[item.status],
     ]),
   ]);
 }
@@ -152,10 +163,11 @@ export function buildRegistrationsCsv(
  * Builds the shirt names export for the printer, grouped by size.
  *
  * @remarks
- * Only runners whose payment an admin confirmed are exported, so the printer
- * never makes a shirt that was not paid for.
+ * Writes every registration it is given: which runners go in is decided by
+ * the admin's selection before, which starts at the paid runners so the
+ * printer does not make a shirt that was not paid for.
  *
- * @param all - The registrations.
+ * @param all - The registrations to export.
  * @param sizes - The sizes on offer, in print order.
  * @param headers - The localized column titles.
  * @returns CSV text. Sizes no longer on offer come last.
@@ -163,13 +175,13 @@ export function buildRegistrationsCsv(
 export function buildShirtNamesCsv(
   all: readonly Registration[],
   sizes: readonly string[],
-  headers: Readonly<Record<'shirtSize' | 'shirtName' | 'runnerName', string>>,
+  headers: ShirtNamesCsvHeaders,
 ): string {
   const rank = (size: string) => {
     const index = sizes.indexOf(size);
     return index === -1 ? sizes.length : index;
   };
-  const ordered = confirmedOnly(all).sort((a, b) => rank(a.shirtSize) - rank(b.shirtSize));
+  const ordered = [...all].sort((a, b) => rank(a.shirtSize) - rank(b.shirtSize));
   return csvRows([
     [headers.shirtSize, headers.shirtName, headers.runnerName],
     ...ordered.map((item) => [item.shirtSize, item.shirtName, item.runnerName]),

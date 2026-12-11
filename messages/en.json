@@ -31,7 +31,8 @@
     "adding": "Adding…",
     "removing": "Removing…",
     "loadingAccount": "Loading your account…",
-    "generatingPdf": "Creating PDF…"
+    "generatingPdf": "Creating PDF…",
+    "generatingCsv": "Creating CSV…"
   },
   "theme": {
     "toDark": "Switch to dark theme",
@@ -659,6 +660,13 @@
       "size": "Size",
       "shirt": "Shirt name",
       "status": "Status"
+    },
+    "exports": {
+      "scope": "Which runners?",
+      "summary": "{count, plural, one {# runner} other {# runners}} will be exported.",
+      "download": "Download CSV",
+      "registrationsIntro": "Downloads a CSV file with each runner's number, name, distance, size, shirt name, and payment status.",
+      "shirtsIntro": "Downloads a CSV file for the printer with the size, the shirt name, and the runner, grouped by size."
     },
     "bibs": {
       "open": "Print bib numbers",

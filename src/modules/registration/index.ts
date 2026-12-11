@@ -26,9 +26,18 @@ export {
   type AdminEditError,
   type AdminEditInput,
   type RegistrationFilter,
+  type RegistrationsCsvHeaders,
   type RegistrationTotals,
+  type ShirtNamesCsvHeaders,
   type ShirtSizesReader,
+  type StatusLabels,
 } from './application/use-cases/admin-registrations';
+export {
+  exportRegistrations,
+  type ExportKind,
+  type ExportRegistrationsDeps,
+  type ExportRegistrationsInput,
+} from './application/use-cases/export-registrations';
 export {
   changeRunnerDistance,
   changeRunnerShirtName,

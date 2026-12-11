@@ -58,11 +58,13 @@ import {
   changeRunnerDistance,
   changeRunnerShirtName,
   changeRunnerShirtSize,
+  exportRegistrations,
   listAccountRunners,
   registerRunner,
   removeAccountRunner,
   sendRaceReminders,
   type AdminEditInput,
+  type ExportRegistrationsInput,
   type RegisterRunnerInput,
   type RegistrationAuditLog,
   type RegistrationRepository,
@@ -312,9 +314,6 @@ export const registerAccountRunner = (input: RegisterRunnerInput) =>
 /** Lists the runners of an account. */
 export const listRunners = (userId: string) => listAccountRunners({ registrations }, { userId });
 
-/** Lists every registration, for admins. */
-export const listAllRegistrations = () => registrations.listAll();
-
 /** Finds a registration by ID, for admins. */
 export const findRegistration = (id: string) => registrations.findById(id);
 
@@ -526,6 +525,18 @@ export const renderTicketPdf = (input: {
 }) =>
   downloadTicketPdf(
     { registrations, tickets, renderer: new ReactPdfTicketRenderer(), facts: ticketFacts },
+    input,
+  );
+
+/**
+ * Builds an admin CSV export of the runners the admin chose.
+ *
+ * @remarks
+ * For admins only: the caller checks the role first.
+ */
+export const exportRunners = (input: ExportRegistrationsInput) =>
+  exportRegistrations(
+    { registrations, shirtSizes: { read: async () => (await getEventSettings()).shirtSizes } },
     input,
   );
 

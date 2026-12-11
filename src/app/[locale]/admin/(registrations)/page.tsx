@@ -7,6 +7,7 @@ import { requireLocale } from '@/i18n/locale';
 import { adminTotals, filterAdminRows } from '@/modules/payments';
 import { AdminShell } from '@/modules/payments/presentation/admin-shell';
 import { RegistrationsTable } from '@/modules/payments/presentation/registrations-table';
+import { RegistrationExportDialog } from '@/modules/registration/presentation/registration-export-dialog';
 import { orderBibs } from '@/modules/ticketing';
 import { BibSheetDialog } from '@/modules/ticketing/presentation/bib-sheet-dialog';
 import { SessionActions } from '@/app/[locale]/_chrome/session-actions';
@@ -59,7 +60,13 @@ export default async function AdminPage({ params, searchParams }: Props) {
         totals={adminTotals(rows)}
         filter={filter}
         totalRows={rows.length}
-        downloads={<BibSheetDialog runners={runners} />}
+        downloads={
+          <>
+            <RegistrationExportDialog kind="registrations" runners={runners} />
+            <RegistrationExportDialog kind="shirts" runners={runners} />
+            <BibSheetDialog runners={runners} />
+          </>
+        }
       />
     </AdminShell>
   );

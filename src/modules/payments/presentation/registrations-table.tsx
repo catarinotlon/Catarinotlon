@@ -24,7 +24,7 @@ export interface RegistrationsTableProps {
   filter: AdminRowFilter;
   /** How many registrations exist before filtering. */
   totalRows: number;
-  /** More downloads, such as the bib numbers, shown with the other actions. */
+  /** The downloads (the exports and the bib numbers), shown with the other actions. */
   downloads?: ReactNode;
 }
 
@@ -95,15 +95,6 @@ export function RegistrationsTable({
           <Link href="/admin/registrations/new" className={buttonClasses()}>
             {t('add')}
           </Link>
-          <a
-            href="/api/admin/exports/registrations"
-            className={buttonClasses({ variant: 'outline' })}
-          >
-            {t('exportRegistrations')}
-          </a>
-          <a href="/api/admin/exports/shirts" className={buttonClasses({ variant: 'inverse' })}>
-            {t('exportShirts')}
-          </a>
           {downloads}
         </div>
       </div>

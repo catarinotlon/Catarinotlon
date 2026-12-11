@@ -50,7 +50,12 @@ export const Registrations: Story = {
       totals={totals}
       filter={{}}
       totalRows={2}
-      downloads={<button type="button">Imprimir números</button>}
+      downloads={
+        <>
+          <button type="button">Exportar inscripciones</button>
+          <button type="button">Imprimir números</button>
+        </>
+      }
     />
   ),
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/es/admin' } } },
@@ -58,8 +63,9 @@ export const Registrations: Story = {
     const canvas = within(canvasElement);
     const actions = within(canvas.getByRole('group', { name: 'Acciones de inscripciones' }));
     await expect(actions.getByRole('link', { name: 'Inscribir corredor' })).toBeVisible();
+    await expect(actions.getByRole('button', { name: 'Exportar inscripciones' })).toBeVisible();
     await expect(actions.getByRole('button', { name: 'Imprimir números' })).toBeVisible();
-    await expect(actions.getByRole('link', { name: 'Exportar inscripciones' })).toBeVisible();
+    await expect(actions.queryAllByRole('link', { name: /Exportar/ })).toHaveLength(0);
     await expect(canvas.getByRole('table', { name: 'Lista de inscripciones' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Editar a Sofía Ramírez' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Revisar pago de Emilio Cruz' })).toBeVisible();
