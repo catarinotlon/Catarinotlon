@@ -726,7 +726,10 @@
       "revertedAt": "Revertido el {date}",
       "reviewedBy": "Revisado el {date}",
       "reasonRequired": "Escribe el motivo del rechazo.",
-      "pdfPreview": "Este comprobante es un PDF. Ábrelo en tamaño completo para compararlo con tu banca."
+      "pdfPreview": "Este comprobante es un PDF. Ábrelo en tamaño completo para compararlo con tu banca.",
+      "doneTitle": "Pago confirmado",
+      "doneBody": "{names} {count, plural, one {ya tiene su boleto} other {ya tienen su boleto}}. Le enviamos la confirmación por correo a {holder}.",
+      "doneContinue": "Volver al panel"
     },
     "revert": {
       "button": "Revertir pago",

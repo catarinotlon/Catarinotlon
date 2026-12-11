@@ -96,6 +96,13 @@ export async function openReview(page: Page, runnerName: string) {
   await expect(page.getByRole('heading', { name: 'Revisar pago' })).toBeVisible();
 }
 
+/** Confirms a runner's payment from its review screen and waits for the confirmation. */
+export async function confirmPayment(page: Page, runnerName: string) {
+  await openReview(page, runnerName);
+  await page.getByRole('button', { name: 'Confirmar pago' }).click();
+  await expect(page.getByRole('dialog', { name: 'Pago confirmado' })).toBeVisible(AFTER_SUBMIT);
+}
+
 /** Waits until the page has replaced its loading skeleton with content. */
 export async function pageLoaded(page: Page): Promise<void> {
   await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);

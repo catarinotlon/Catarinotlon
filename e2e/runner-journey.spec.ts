@@ -10,6 +10,7 @@ import {
   signIn,
   signUp,
   uploadReceipt,
+  confirmPayment,
 } from './support/flows';
 
 test.describe('runner journey', () => {
@@ -35,7 +36,10 @@ test.describe('runner journey', () => {
     await asAdmin(browser, async (admin) => {
       await openReview(admin, name);
       await admin.getByRole('button', { name: 'Confirmar pago' }).click();
-      await expect(admin.getByText('Pago confirmado')).toBeVisible();
+      const done = admin.getByRole('dialog', { name: 'Pago confirmado' });
+      await expect(done).toContainText(`${name} ya tiene su boleto`);
+      await done.getByRole('button', { name: 'Volver al panel' }).click();
+      await expect(admin).toHaveURL(/\/es\/admin$/);
     });
 
     await page.goto('/es/cuenta');
@@ -241,9 +245,7 @@ test.describe('runner journey', () => {
     await uploadReceipt(page);
 
     await asAdmin(browser, async (admin) => {
-      await openReview(admin, name);
-      await admin.getByRole('button', { name: 'Confirmar pago' }).click();
-      await expect(admin.getByText('Pago confirmado')).toBeVisible();
+      await confirmPayment(admin, name);
 
       await admin.goto('/es/admin/entrega-de-kits');
       await admin.getByLabel(/busca por nombre/i).fill(name);
