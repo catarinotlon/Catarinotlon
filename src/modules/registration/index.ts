@@ -65,6 +65,7 @@ export {
   type RegistrationStatus,
 } from './domain/registration';
 export { nextStepAfterSignIn, type NextStep } from './domain/next-step';
+export { selectRegistrations, type RunnerSelection } from './domain/runner-selection';
 export { parseShirtName, type ShirtName } from './domain/shirt-name';
 export { InMemoryRegistrationRepository } from './infrastructure/in-memory-registration-repository';
 export { InMemoryRegistrationAuditLog } from './infrastructure/in-memory-registration-audit-log';
@@ -73,3 +74,7 @@ export {
   type RemoveRunnerButtonProps,
 } from './presentation/remove-runner-button';
 export { RunnerFields, type RunnerFieldsProps } from './presentation/runner-fields';
+export {
+  parseRunnerSelection,
+  type RunnerSelectionRequest,
+} from './presentation/runner-selection-request';

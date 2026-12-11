@@ -98,3 +98,22 @@ export async function openReview(page: Page, runnerName: string) {
 export async function pageLoaded(page: Page): Promise<void> {
   await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
 }
+
+/**
+ * Registers a walk-in runner from the admin panel, as an admin.
+ *
+ * @param paid - Whether the payment was already received, which confirms the runner.
+ */
+export async function registerWalkIn(
+  admin: Page,
+  name: string,
+  { paid, shirtName = 'Numero' }: { paid: boolean; shirtName?: string },
+) {
+  await admin.goto('/es/admin/inscripciones/nueva');
+  await admin.getByLabel('Nombre completo del corredor').fill(name);
+  await admin.getByLabel('Talla de playera').selectOption('TEST-M');
+  await admin.getByLabel('Nombre para la playera').fill(shirtName);
+  if (paid) await admin.getByRole('checkbox', { name: /Ya recibí el pago/ }).check();
+  await admin.getByRole('button', { name: 'Inscribir corredor' }).click();
+  await expect(admin).toHaveURL(/\/es\/admin$/);
+}

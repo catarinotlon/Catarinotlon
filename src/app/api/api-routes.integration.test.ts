@@ -14,6 +14,7 @@ import {
   sql,
 } from '@/test/action-harness';
 
+import { POST as printBibs } from './admin/bibs/route';
 import { GET as exportCsv } from './admin/exports/[kind]/route';
 import { GET as cron } from './cron/race-reminders/route';
 import { GET as readReceipt } from './receipts/[paymentId]/route';
@@ -262,6 +263,58 @@ describe('API routes', () => {
       await signIn(ADMIN_EMAIL);
 
       expect((await exported('passwords')).status).toBe(404);
+    });
+  });
+
+  describe('POST /api/admin/bibs', () => {
+    const print = (body: unknown) =>
+      printBibs(
+        new Request(url('/api/admin/bibs'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      );
+
+    it('gives an admin the bib numbers as a private PDF', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      const response = await print({ layout: 'half', scope: 'all' });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('application/pdf');
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(response.headers.get('content-disposition')).toContain('catarinotlon-numeros.pdf');
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    }, 30_000);
+
+    it('refuses a request it cannot read', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      expect((await print({ layout: 'a4', scope: 'all' })).status).toBe(400);
+    });
+
+    it('says when no runner matches the selection', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      const response = await print({
+        layout: 'full',
+        scope: 'custom',
+        ids: ['7f1c2d3e-0000-4000-8000-000000000001'],
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    it('hides the bib numbers from a runner', async () => {
+      await runner();
+
+      expect((await print({ layout: 'full', scope: 'all' })).status).toBe(404);
+    });
+
+    it('hides the bib numbers from a signed-out visitor', async () => {
+      expect((await print({ layout: 'full', scope: 'all' })).status).toBe(404);
     });
   });
 

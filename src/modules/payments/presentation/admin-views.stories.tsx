@@ -44,10 +44,22 @@ const totals = { total: 2, three: 1, five: 1, inReview: 1, pending: 0, kitsDeliv
 
 /** The table, with its counts, filters, and actions. */
 export const Registrations: Story = {
-  render: () => <RegistrationsTable rows={rows} totals={totals} filter={{}} totalRows={2} />,
+  render: () => (
+    <RegistrationsTable
+      rows={rows}
+      totals={totals}
+      filter={{}}
+      totalRows={2}
+      downloads={<button type="button">Imprimir números</button>}
+    />
+  ),
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/es/admin' } } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const actions = within(canvas.getByRole('group', { name: 'Acciones de inscripciones' }));
+    await expect(actions.getByRole('link', { name: 'Inscribir corredor' })).toBeVisible();
+    await expect(actions.getByRole('button', { name: 'Imprimir números' })).toBeVisible();
+    await expect(actions.getByRole('link', { name: 'Exportar inscripciones' })).toBeVisible();
     await expect(canvas.getByRole('table', { name: 'Lista de inscripciones' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Editar a Sofía Ramírez' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Revisar pago de Emilio Cruz' })).toBeVisible();

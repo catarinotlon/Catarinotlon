@@ -75,13 +75,16 @@ import {
   deliverKit,
   downloadTicketPdf,
   findKitByTicket,
+  printBibSheets,
   ticketQrPayload,
   undoKitDelivery,
+  type PrintBibSheetsInput,
   type Ticket,
   type TicketFactsReader,
 } from '@/modules/ticketing';
 import { DrizzleKitPickupRepository } from '@/modules/ticketing/infrastructure/drizzle-kit-pickup-repository';
 import { DrizzleTicketRepository } from '@/modules/ticketing/infrastructure/drizzle-ticket-repository';
+import { ReactPdfBibSheetRenderer } from '@/modules/ticketing/infrastructure/react-pdf-bib-sheet-renderer';
 import { ReactPdfTicketRenderer } from '@/modules/ticketing/infrastructure/react-pdf-ticket-renderer';
 import type { UnitOfWork } from '@/shared/domain/unit-of-work';
 import { isAuthorizedCronRequest } from '@/shared/infrastructure/cron-auth';
@@ -525,6 +528,15 @@ export const renderTicketPdf = (input: {
     { registrations, tickets, renderer: new ReactPdfTicketRenderer(), facts: ticketFacts },
     input,
   );
+
+/**
+ * Renders the chosen bib numbers as a letter-size PDF.
+ *
+ * @remarks
+ * For admins only: the caller checks the role first.
+ */
+export const renderBibSheets = (input: PrintBibSheetsInput) =>
+  printBibSheets({ registrations, renderer: new ReactPdfBibSheetRenderer() }, input);
 
 /** Builds the QR image of a ticket. It encodes only the ticket's UUID. */
 export const ticketQrDataUrl = (ticket: Ticket) =>

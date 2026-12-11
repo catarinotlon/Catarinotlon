@@ -1,5 +1,6 @@
 import Form from 'next/form';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { getPathname, Link } from '@/i18n/navigation';
 import { buttonClasses } from '@/shared/ui/button';
@@ -23,6 +24,8 @@ export interface RegistrationsTableProps {
   filter: AdminRowFilter;
   /** How many registrations exist before filtering. */
   totalRows: number;
+  /** More downloads, such as the bib numbers, shown with the other actions. */
+  downloads?: ReactNode;
 }
 
 const PAYMENT_TONES = { paid: 'solid', in_review: 'gold', pending: 'outline' } as const;
@@ -56,7 +59,7 @@ function FilterSelect({
 }
 
 /**
- * The admin's registrations: counts, filters, exports, and the table.
+ * The admin's registrations: counts, filters, downloads, and the table.
  *
  * @remarks
  * Filters submit as a plain GET form, so a filtered view can be reloaded. Names
@@ -65,7 +68,13 @@ function FilterSelect({
  * @param props - The rows, the totals, and the filters.
  * @returns The view.
  */
-export function RegistrationsTable({ rows, totals, filter, totalRows }: RegistrationsTableProps) {
+export function RegistrationsTable({
+  rows,
+  totals,
+  filter,
+  totalRows,
+  downloads,
+}: RegistrationsTableProps) {
   const t = useTranslations('admin.list');
   const busy = useTranslations('busy');
   const locale = useLocale();
@@ -82,7 +91,7 @@ export function RegistrationsTable({ rows, totals, filter, totalRows }: Registra
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 font-heading text-5xl">{t('title')}</h1>
-        <div className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('actionsGroup')} className="flex flex-wrap gap-2">
           <Link href="/admin/registrations/new" className={buttonClasses()}>
             {t('add')}
           </Link>
@@ -95,6 +104,7 @@ export function RegistrationsTable({ rows, totals, filter, totalRows }: Registra
           <a href="/api/admin/exports/shirts" className={buttonClasses({ variant: 'inverse' })}>
             {t('exportShirts')}
           </a>
+          {downloads}
         </div>
       </div>
 

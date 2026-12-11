@@ -30,7 +30,8 @@
     "searching": "Buscando…",
     "adding": "Agregando…",
     "removing": "Quitando…",
-    "loadingAccount": "Cargando tu cuenta…"
+    "loadingAccount": "Cargando tu cuenta…",
+    "generatingPdf": "Generando PDF…"
   },
   "theme": {
     "toDark": "Cambiar a tema oscuro",
@@ -617,6 +618,7 @@
       "add": "Inscribir corredor",
       "exportRegistrations": "Exportar inscripciones",
       "exportShirts": "Exportar playeras para imprenta",
+      "actionsGroup": "Acciones de inscripciones",
       "totalRegistered": "Inscritos",
       "inReview": "Pago en revisión",
       "pending": "Pago pendiente",
@@ -657,6 +659,19 @@
       "size": "Talla",
       "shirt": "Nombre en playera",
       "status": "Estado"
+    },
+    "bibs": {
+      "open": "Imprimir números",
+      "title": "Imprimir números de corredor",
+      "intro": "Genera un PDF en hoja carta con los números que se ponen al frente de la playera.",
+      "layout": "Tamaño",
+      "layoutFull": "Uno por hoja",
+      "layoutFullHelp": "Cada número ocupa una hoja carta completa.",
+      "layoutHalf": "Dos por hoja",
+      "layoutHalfHelp": "Dos números por hoja carta, cada uno en media carta, con una línea para cortar.",
+      "scope": "¿Qué números?",
+      "summary": "{count, plural, one {Se imprimirá # número} other {Se imprimirán # números}} en {sheets, plural, one {# hoja carta} other {# hojas carta}}.",
+      "download": "Descargar PDF"
     },
     "review": {
       "metaTitle": "Revisar pago · Admin",
@@ -1089,5 +1104,21 @@
       "kitPickup": "[FECHA, HORARIO Y LUGAR DE ENTREGA]",
       "contactEmail": "[CORREO DE CONTACTO]"
     }
+  },
+  "runnerSelection": {
+    "close": "Cerrar",
+    "scopePaid": "Solo pagados ({count})",
+    "scopePaidHelp": "Corredores con el pago confirmado.",
+    "scopeAll": "Todos ({count})",
+    "scopeAllHelp": "Incluye a quienes tienen el pago pendiente o en revisión.",
+    "scopeCustom": "Personalizado ({count})",
+    "scopeCustomHelp": "Tú eliges qué corredores incluir.",
+    "runners": "Corredores a incluir",
+    "selectAll": "Seleccionar todos",
+    "selectNone": "Quitar todos",
+    "paid": "Pagado",
+    "unpaid": "Sin pagar",
+    "error": "No pudimos generar el archivo. Intenta de nuevo.",
+    "empty": "Ninguno de los corredores elegidos sigue inscrito."
   }
 }
