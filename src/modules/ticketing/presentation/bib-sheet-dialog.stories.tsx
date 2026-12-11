@@ -69,6 +69,21 @@ export const TwoPerSheet: Story = {
   },
 };
 
+/** Four per tabloid (double letter) sheet: four half-letter bibs on each one. */
+export const FourPerTabloidSheet: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = await open(canvasElement);
+    await userEvent.click(dialog.getByRole('radio', { name: /Todos/ }));
+    await userEvent.click(dialog.getByRole('radio', { name: /Cuatro por hoja.*doble carta/ }));
+    await expect(dialog.getByRole('status')).toHaveTextContent(
+      'Se imprimirán 4 números en 1 hoja doble carta.',
+    );
+
+    await userEvent.click(dialog.getByRole('button', { name: 'Descargar PDF' }));
+    await expect(download).toHaveBeenCalledWith({ layout: 'tabloid', scope: 'all' });
+  },
+};
+
 /** Personalized: the admin ticks the runners to include; nothing is ticked at first. */
 export const Personalized: Story = {
   play: async ({ canvasElement }) => {

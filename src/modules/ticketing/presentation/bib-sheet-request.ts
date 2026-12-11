@@ -4,7 +4,7 @@ import { parseRunnerSelection, type RunnerSelectionRequest } from '@/modules/reg
 
 import type { PrintBibSheetsInput } from '../application/use-cases/print-bib-sheets';
 
-const layoutSchema = z.object({ layout: z.enum(['full', 'half']) });
+const layoutSchema = z.object({ layout: z.enum(['full', 'half', 'tabloid']) });
 
 /** The body the bib print dialog sends: the layout and the chosen runners. */
 export type BibSheetRequest = z.input<typeof layoutSchema> & RunnerSelectionRequest;

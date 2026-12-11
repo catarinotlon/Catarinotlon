@@ -692,14 +692,16 @@
     "bibs": {
       "open": "Print bib numbers",
       "title": "Print runner bib numbers",
-      "intro": "Creates a letter-size PDF with the numbers worn on the front of the shirt.",
+      "intro": "Creates a letter or tabloid PDF with the numbers worn on the front of the shirt.",
       "layout": "Size",
       "layoutFull": "One per sheet",
       "layoutFullHelp": "Each number fills a whole letter sheet.",
       "layoutHalf": "Two per sheet",
       "layoutHalfHelp": "Two numbers per letter sheet, each on a half-letter half, with a line to cut along.",
+      "layoutTabloid": "Four per sheet",
+      "layoutTabloidHelp": "Four numbers per tabloid (11 × 17 in) sheet, each on a half-letter quarter, with lines to cut along.",
       "scope": "Which numbers?",
-      "summary": "{count, plural, one {# number} other {# numbers}} will be printed on {sheets, plural, one {# letter sheet} other {# letter sheets}}.",
+      "summary": "{count, plural, one {# number} other {# numbers}} will be printed on {sheets, plural, one {# {paper, select, tabloid {tabloid} other {letter}} sheet} other {# {paper, select, tabloid {tabloid} other {letter}} sheets}}.",
       "download": "Download PDF"
     },
     "review": {
