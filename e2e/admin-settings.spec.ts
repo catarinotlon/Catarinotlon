@@ -104,6 +104,9 @@ test.describe('admin event settings', () => {
       await password.fill(PASSWORD);
       await admin.getByRole('button', { name: 'Sí, eliminar' }).click();
 
+      const done = admin.getByRole('dialog', { name: 'Corredor eliminado' });
+      await expect(done).toContainText(`${name} ya no aparece en el panel`);
+      await done.getByRole('button', { name: 'Volver al panel' }).click();
       await expect(admin).toHaveURL(/\/es\/admin$/);
       await admin.getByLabel(/Buscar/).fill(name);
       await admin.getByRole('button', { name: 'Buscar' }).click();

@@ -3,10 +3,12 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
+import { ActionDoneScreen } from '@/shared/ui/action-done-screen';
 import { Button } from '@/shared/ui/button';
 import { FormAlert, TextField } from '@/shared/ui/form-fields';
 import type { FormAction } from '@/shared/ui/form-state';
+import { DEFAULT_SETTLE_MS, useActionDone } from '@/shared/ui/use-action-done';
 import { useStickyForm } from '@/shared/ui/use-sticky-form';
 
 /** Props of {@link AdminRemoveRegistration}. */
@@ -19,6 +21,8 @@ export interface AdminRemoveRegistrationProps {
   adminHasPassword: boolean;
   /** Removes the runner in the submitted `registrationId`, checking the submitted `password`. */
   action: FormAction;
+  /** How long the confirmation shows before the panel opens, in milliseconds. */
+  settleAfterMs?: number;
 }
 
 /**
@@ -29,7 +33,8 @@ export interface AdminRemoveRegistrationProps {
  * the runner is removed only after confirming with it. Only render it for a
  * runner still waiting for payment: the server refuses any other. An admin who
  * signs in with Google has no password yet, so it explains how to create one
- * instead. The runner's name is masked in recordings.
+ * instead. Once removed, the red full-screen confirmation names the runner and
+ * then opens the registrations list. The runner's name is masked in recordings.
  *
  * @param props - The runner, whether the admin has a password, and the action.
  * @returns The removal card.
@@ -39,11 +44,15 @@ export function AdminRemoveRegistration({
   runnerName,
   adminHasPassword,
   action,
+  settleAfterMs = DEFAULT_SETTLE_MS,
 }: AdminRemoveRegistrationProps) {
   const t = useTranslations('admin.remove');
   const busy = useTranslations('busy');
   const root = useTranslations();
   const { state, formAction, onSubmit, pending } = useStickyForm(action);
+  const router = useRouter();
+  const done = useActionDone(() => router.push('/admin'), settleAfterMs);
+  const { show } = done;
   const [confirming, setConfirming] = useState(false);
   const opened = useRef(false);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -53,6 +62,10 @@ export function AdminRemoveRegistration({
     const target = confirming ? 'input[type="password"]' : 'button';
     wrapper.current?.querySelector<HTMLElement>(target)?.focus();
   }, [confirming]);
+
+  useEffect(() => {
+    if (state.done) show(wrapper.current);
+  }, [state, show]);
 
   const passwordError = state.fieldErrors?.password;
   const headingId = useId();
@@ -146,6 +159,18 @@ export function AdminRemoveRegistration({
           </form>
         )}
       </div>
+      {done.shown && (
+        <ActionDoneScreen
+          title={t('doneTitle')}
+          body={t('doneBody', { name: runnerName })}
+          continueLabel={t('doneContinue')}
+          leavingLabel={busy('loadingPanel')}
+          glyph="cross"
+          onContinue={done.moveOn}
+          leaving={done.leaving}
+          {...done.shown}
+        />
+      )}
     </section>
   );
 }

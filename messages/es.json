@@ -35,7 +35,8 @@
     "generatingCsv": "Generando CSV…",
     "reverting": "Revirtiendo…",
     "loadingRegistration": "Cargando la inscripción…",
-    "deleting": "Eliminando…"
+    "deleting": "Eliminando…",
+    "loadingPanel": "Cargando el panel…"
   },
   "theme": {
     "toDark": "Cambiar a tema oscuro",
@@ -960,7 +961,10 @@
         "wrong_password": "La contraseña no es correcta.",
         "not_removable": "Este corredor ya no se puede eliminar: su pago ya está en revisión o confirmado.",
         "not_found": "No encontramos esa inscripción."
-      }
+      },
+      "doneTitle": "Corredor eliminado",
+      "doneBody": "{name} ya no aparece en el panel ni en su cuenta.",
+      "doneContinue": "Volver al panel"
     }
   },
   "status": {

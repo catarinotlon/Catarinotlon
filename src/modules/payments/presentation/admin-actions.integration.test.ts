@@ -525,20 +525,19 @@ describe('admin server actions', () => {
   });
 
   describe('removing an unpaid runner', () => {
-    it('soft-deletes the runner, records the admin, and returns to the list', async () => {
+    it('soft-deletes the runner and records the admin, leaving the page to the confirmation', async () => {
       const { registrationId } = await unpaidRunner();
       await asAdmin();
       const admin = await getAdminUser();
 
-      const target = await redirectOf(() =>
-        removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
-      );
+      expect(
+        await removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
+      ).toEqual({ done: true });
 
-      expect(target).toBe('/es/admin');
       const row = await removal(registrationId);
       expect(row?.deleted_at).not.toBeNull();
       expect(row?.deleted_by).toBe(admin.ok ? admin.value.id : 'no admin');
-      expect(requestContext.revalidated).toContain('/[locale]/admin:layout');
+      expect(requestContext.revalidated).toEqual([]);
     });
 
     it('asks for the admin’s password', async () => {
@@ -569,9 +568,7 @@ describe('admin server actions', () => {
       );
       expect(await tickets(registrationId)).toHaveLength(1);
 
-      await redirectOf(() =>
-        removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
-      );
+      await removeRegistrationAction({}, form({ registrationId, password: PASSWORD }));
 
       expect((await removal(registrationId))?.deleted_at).not.toBeNull();
       expect(await tickets(registrationId)).toEqual([]);

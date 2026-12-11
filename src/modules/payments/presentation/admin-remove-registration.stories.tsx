@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import type { FormAction } from '@/shared/ui/form-state';
@@ -14,6 +15,12 @@ const meta = {
     runnerName: 'Mateo Prueba',
     adminHasPassword: true,
     action: fn<FormAction>(async () => ({})),
+    settleAfterMs: 60_000,
+  },
+  parameters: { nextjs: { appDirectory: true } },
+  beforeEach: () => {
+    getRouter().push.mockClear();
+    getRouter().refresh.mockClear();
   },
   decorators: [
     (Story) => (
@@ -102,6 +109,52 @@ export const Removes: Story = {
     const data = lastFormData(args.action);
     await expect(data.get('registrationId')).toBe('reg-2');
     await expect(data.get('password')).toBe('my password');
+  },
+};
+
+async function removeFor(canvasElement: HTMLElement) {
+  const canvas = await askToRemove(canvasElement);
+  await userEvent.type(canvas.getByLabelText(PASSWORD_LABEL), 'my password');
+  await userEvent.click(canvas.getByRole('button', { name: 'Sí, eliminar' }));
+  return within(canvasElement.ownerDocument.body).findByRole('dialog', {
+    name: 'Corredor eliminado',
+  });
+}
+
+/** Once removed, the red full-screen confirmation names the runner, with a cross. */
+export const ShowsRemoved: Story = {
+  args: { action: fn<FormAction>(async () => ({ done: true })) },
+  play: async ({ canvasElement }) => {
+    const done = await removeFor(canvasElement);
+
+    await expect(done).toBeVisible();
+    await expect(done).toHaveAccessibleDescription(
+      'Mateo Prueba ya no aparece en el panel ni en su cuenta.',
+    );
+    await expect(done.querySelector('[data-glyph="cross"]')).not.toBeNull();
+  },
+};
+
+/** "Back to the panel" opens the registrations list, once. */
+export const ContinueGoesToPanel: Story = {
+  args: { action: fn<FormAction>(async () => ({ done: true })) },
+  play: async ({ canvasElement }) => {
+    const done = await removeFor(canvasElement);
+    const button = within(done).getByRole('button', { name: 'Volver al panel' });
+    await userEvent.click(button);
+    await userEvent.click(button, { pointerEventsCheck: 0 });
+
+    await expect(getRouter().push).toHaveBeenCalledTimes(1);
+    await expect(getRouter().push).toHaveBeenCalledWith('/es/admin');
+  },
+};
+
+/** Nobody has to press anything: the panel opens by itself after a pause. */
+export const GoesToPanelByItself: Story = {
+  args: { action: fn<FormAction>(async () => ({ done: true })), settleAfterMs: 20 },
+  play: async ({ canvasElement }) => {
+    await removeFor(canvasElement);
+    await waitFor(() => expect(getRouter().push).toHaveBeenCalledWith('/es/admin'));
   },
 };
 

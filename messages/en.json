@@ -35,7 +35,8 @@
     "generatingCsv": "Creating CSV…",
     "reverting": "Reverting…",
     "loadingRegistration": "Loading the registration…",
-    "deleting": "Removing…"
+    "deleting": "Removing…",
+    "loadingPanel": "Loading the panel…"
   },
   "theme": {
     "toDark": "Switch to dark theme",
@@ -960,7 +961,10 @@
         "wrong_password": "The password is incorrect.",
         "not_removable": "This runner can no longer be removed: their payment is already in review or confirmed.",
         "not_found": "We could not find that registration."
-      }
+      },
+      "doneTitle": "Runner removed",
+      "doneBody": "{name} no longer appears in the panel or in their account.",
+      "doneContinue": "Back to the panel"
     }
   },
   "status": {

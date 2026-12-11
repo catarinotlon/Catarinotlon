@@ -250,7 +250,7 @@ const REMOVE_FIELD_ERRORS = new Set(['password_required', 'wrong_password']);
  *
  * @param _state - The previous form state.
  * @param data - The submitted form: the registration and the admin's password.
- * @returns An error. On success it redirects to the registrations list.
+ * @returns The done state, or an error. The confirmation screen then opens the list.
  */
 export async function removeRegistrationAction(
   _state: FormState,
@@ -270,8 +270,9 @@ export async function removeRegistrationAction(
     return REMOVE_FIELD_ERRORS.has(name) ? { fieldErrors: { password: key } } : { formError: key };
   }
 
-  revalidatePath('/[locale]/admin', 'layout');
-  return redirect({ href: '/admin', locale: await getLocale() });
+  // No revalidation or redirect here: this page would turn into "not found" and drop the
+  // confirmation screen at once. The screen opens the registrations list itself.
+  return { done: true };
 }
 
 /**
