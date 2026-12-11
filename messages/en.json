@@ -30,7 +30,9 @@
     "searching": "Searching…",
     "adding": "Adding…",
     "removing": "Removing…",
-    "loadingAccount": "Loading your account…"
+    "loadingAccount": "Loading your account…",
+    "generatingPdf": "Creating PDF…",
+    "generatingCsv": "Creating CSV…"
   },
   "theme": {
     "toDark": "Switch to dark theme",
@@ -617,6 +619,7 @@
       "add": "Register a runner",
       "exportRegistrations": "Export registrations",
       "exportShirts": "Export shirts for the printer",
+      "actionsGroup": "Registration actions",
       "totalRegistered": "Registered",
       "inReview": "Payment in review",
       "pending": "Payment pending",
@@ -657,6 +660,26 @@
       "size": "Size",
       "shirt": "Shirt name",
       "status": "Status"
+    },
+    "exports": {
+      "scope": "Which runners?",
+      "summary": "{count, plural, one {# runner} other {# runners}} will be exported.",
+      "download": "Download CSV",
+      "registrationsIntro": "Downloads a CSV file with each runner's number, name, distance, size, shirt name, and payment status.",
+      "shirtsIntro": "Downloads a CSV file for the printer with the size, the shirt name, and the runner, grouped by size."
+    },
+    "bibs": {
+      "open": "Print bib numbers",
+      "title": "Print runner bib numbers",
+      "intro": "Creates a letter-size PDF with the numbers worn on the front of the shirt.",
+      "layout": "Size",
+      "layoutFull": "One per sheet",
+      "layoutFullHelp": "Each number fills a whole letter sheet.",
+      "layoutHalf": "Two per sheet",
+      "layoutHalfHelp": "Two numbers per letter sheet, each on a half-letter half, with a line to cut along.",
+      "scope": "Which numbers?",
+      "summary": "{count, plural, one {# number} other {# numbers}} will be printed on {sheets, plural, one {# letter sheet} other {# letter sheets}}.",
+      "download": "Download PDF"
     },
     "review": {
       "metaTitle": "Review payment · Admin",
@@ -1089,5 +1112,21 @@
       "kitPickup": "[KIT PICKUP DATE, TIME, AND PLACE]",
       "contactEmail": "[CONTACT EMAIL]"
     }
+  },
+  "runnerSelection": {
+    "close": "Close",
+    "scopePaid": "Paid only ({count})",
+    "scopePaidHelp": "Runners whose payment is confirmed.",
+    "scopeAll": "All ({count})",
+    "scopeAllHelp": "Includes runners whose payment is pending or in review.",
+    "scopeCustom": "Custom ({count})",
+    "scopeCustomHelp": "You choose which runners to include.",
+    "runners": "Runners to include",
+    "selectAll": "Select all",
+    "selectNone": "Clear all",
+    "paid": "Paid",
+    "unpaid": "Not paid",
+    "error": "We could not create the file. Please try again.",
+    "empty": "None of the runners you chose is still registered."
   }
 }

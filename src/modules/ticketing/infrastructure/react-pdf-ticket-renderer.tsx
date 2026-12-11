@@ -1,15 +1,4 @@
-import path from 'node:path';
-
-import {
-  Document,
-  Font,
-  Image,
-  Page,
-  renderToBuffer,
-  StyleSheet,
-  Text,
-  View,
-} from '@react-pdf/renderer';
+import { Document, Image, Page, renderToBuffer, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { createTranslator } from 'next-intl';
 import QRCode from 'qrcode';
 
@@ -18,28 +7,7 @@ import { shirtNameWidthRatio } from '@/shared/domain/shirt-print';
 import en from '../../../../messages/en.json';
 import es from '../../../../messages/es.json';
 import type { TicketDocument, TicketPdfRenderer } from '../application/ports/ticket-pdf-renderer';
-
-const ASSETS = path.join(process.cwd(), 'src/modules/ticketing/infrastructure/pdf-assets');
-const asset = (...parts: string[]) => path.join(ASSETS, ...parts);
-
-Font.register({
-  family: 'Barlow Condensed',
-  fonts: [
-    {
-      src: asset('fonts', 'BarlowCondensed-BlackItalic.ttf'),
-      fontWeight: 900,
-      fontStyle: 'italic',
-    },
-    { src: asset('fonts', 'BarlowCondensed-Bold.ttf'), fontWeight: 700 },
-  ],
-});
-Font.register({
-  family: 'Barlow',
-  fonts: [
-    { src: asset('fonts', 'Barlow-Regular.ttf'), fontWeight: 400 },
-    { src: asset('fonts', 'Barlow-Bold.ttf'), fontWeight: 700 },
-  ],
-});
+import { pdfAsset } from './pdf-fonts';
 
 /**
  * The finisher medal image for a distance.
@@ -48,7 +16,7 @@ Font.register({
  * @returns The absolute path of the medal image.
  */
 export function medalImagePath(distance: string): string {
-  return asset(distance === '3K' ? 'medal-finisher-3k.png' : 'medal-finisher-5k.png');
+  return pdfAsset(distance === '3K' ? 'medal-finisher-3k.png' : 'medal-finisher-5k.png');
 }
 
 const INK = '#121212';
@@ -219,7 +187,7 @@ export class ReactPdfTicketRenderer implements TicketPdfRenderer {
               </View>
               <View style={styles.shirt}>
                 {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image has no alt prop. */}
-                <Image style={styles.shirtImage} src={asset('shirt-back-blank.jpg')} />
+                <Image style={styles.shirtImage} src={pdfAsset('shirt-back-blank.jpg')} />
                 <View style={styles.shirtName}>
                   <Text style={[styles.shirtNameText, { fontSize: nameSize }]}>{printed}</Text>
                 </View>
