@@ -42,6 +42,17 @@ export const FiveK: Story = {
   },
 };
 
+/** The bib carries the site's logo mark: the ladybug with its antennas and speed lines. */
+export const LogoMark: Story = {
+  decorators: [cardWidth],
+  play: async ({ canvasElement }) => {
+    const bib = within(canvasElement).getByRole('img', { name: 'Race bib 48213, 5K' });
+    const mark = bib.querySelector('svg[data-slot="logo-mark"]');
+    await expect(mark).not.toBeNull();
+    await expect(mark?.querySelectorAll('[data-part="antennas"]')).toHaveLength(1);
+  },
+};
+
 /** The other distance shows its own label. */
 export const ThreeK: Story = {
   decorators: [cardWidth],
