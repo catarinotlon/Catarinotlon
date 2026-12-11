@@ -68,6 +68,8 @@ export interface ShirtSizeChangeContext {
 export type AlreadyConfirmed = DomainError<'registration.already_confirmed'>;
 /** Error returned when a review decision targets a registration not in review. */
 export type NotInReview = DomainError<'registration.not_in_review'>;
+/** Error returned when a registration that is not confirmed has its payment reverted. */
+export type NotConfirmed = DomainError<'registration.not_confirmed'>;
 /** Error returned when the shirt-size deadline has passed. */
 export type ShirtSizeDeadlinePassed = DomainError<'registration.shirt_size_deadline_passed'>;
 /** Error returned when the account holder tries to remove a runner who is no longer unpaid. */
@@ -144,6 +146,20 @@ export function returnToPendingPayment(
 export function confirmRegistration(registration: Registration): Result<Registration, NotInReview> {
   if (registration.status !== 'payment_in_review') return err('registration.not_in_review');
   return ok({ ...registration, status: 'confirmed' });
+}
+
+/**
+ * Returns a confirmed registration to `pending_payment` when an admin reverts its payment.
+ *
+ * @remarks
+ * The registration keeps its bib number, its place, and its ticket.
+ *
+ * @param registration - The registration.
+ * @returns The updated registration, or `registration.not_confirmed`.
+ */
+export function revertConfirmation(registration: Registration): Result<Registration, NotConfirmed> {
+  if (registration.status !== 'confirmed') return err('registration.not_confirmed');
+  return ok({ ...registration, status: 'pending_payment' });
 }
 
 /**

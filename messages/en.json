@@ -32,7 +32,9 @@
     "removing": "Removing…",
     "loadingAccount": "Loading your account…",
     "generatingPdf": "Creating PDF…",
-    "generatingCsv": "Creating CSV…"
+    "generatingCsv": "Creating CSV…",
+    "reverting": "Reverting…",
+    "loadingRegistration": "Loading the registration…"
   },
   "theme": {
     "toDark": "Switch to dark theme",
@@ -289,6 +291,14 @@
       "nextTitle": "What to do now",
       "nextBody": "Go to your account, check the transfer details, and upload the correct receipt. If you already transferred and think this is a mistake, write to us."
     },
+    "payment_reverted": {
+      "subject": "Your payment is pending again",
+      "title": "Your payment is pending again",
+      "body": "We checked your SPEI bank transfer again and moved your payment back to pending. Your runners are still registered and keep their bib numbers.",
+      "nextTitle": "What happens now",
+      "nextBody": "While the payment is pending, their tickets cannot be used to collect the kit (the personalized shirt and the race bib, on race day). Once we confirm a new payment, the same tickets work again.",
+      "cta": "See how to pay"
+    },
     "admin_new_receipt": {
       "subject": "New receipt to review: {uploaderName}",
       "title": "New receipt to review",
@@ -299,6 +309,15 @@
       "note": "The receipt is not attached to this email: open it from the panel, with your admin session.",
       "covers": "Runners covered",
       "coversValue": "{count} · {names}"
+    },
+    "admin_payment_reverted": {
+      "subject": "A payment was reverted: {holderName}",
+      "title": "A confirmed payment was reverted",
+      "body": "{revertedBy} moved {holderName}’s payment back to pending. We are letting you know because a confirmed payment should not change without the team knowing.",
+      "covers": "Runners covered",
+      "coversValue": "{count} · {names}",
+      "cta": "View the registration",
+      "note": "The account holder already got an email with the same reason. Every admin gets this notice except the one who made the change."
     },
     "bank_data_changed": {
       "subject": "The Catarinotlón payment details changed",
@@ -701,9 +720,43 @@
       "confirmed": "Payment confirmed",
       "rejected": "Receipt rejected",
       "rejectedReason": "Reason: {reason}",
+      "reverted": "Payment reverted",
+      "revertedAt": "Reverted on {date}",
       "reviewedBy": "Reviewed on {date}",
       "reasonRequired": "Enter the rejection reason.",
       "pdfPreview": "This receipt is a PDF. Open it at full size to compare it with your bank."
+    },
+    "revert": {
+      "button": "Revert payment",
+      "title": "Revert the payment?",
+      "body": "This {amount} payment covers {names}. They go back to pending payment: their tickets are suspended and they keep their bib numbers.",
+      "reasonLegend": "Why are you reverting it? (required)",
+      "reasons": {
+        "deposit": "The deposit is not in the bank",
+        "amount": "The amount does not match",
+        "account": "I confirmed the wrong account",
+        "other": "Another reason"
+      },
+      "otherReason": "Write the reason",
+      "otherReasonPlaceholder": "Explain what happened. The account holder and the other admins will read it.",
+      "reasonRequired": "Choose a reason to revert the payment.",
+      "otherReasonRequired": "Write the reason to revert the payment.",
+      "notifyTitle": "When you confirm, an email with the reason goes to:",
+      "notifyHolder": "{name}, the account holder",
+      "notifyAdmins": "The other admins",
+      "password": "Confirm with your password",
+      "passwordRequired": "Enter your password to revert the payment.",
+      "confirm": "Revert payment",
+      "cancel": "Cancel",
+      "blockedByKit": "To revert the payment, first undo the kit delivery in Kit pickup.",
+      "errors": {
+        "wrong_password": "That password is not correct.",
+        "kit_already_delivered": "It cannot be reverted: a kit in this payment was already delivered. Undo the delivery first.",
+        "no_confirmed_payment": "This runner has no confirmed payment to revert."
+      },
+      "doneTitle": "Payment reverted",
+      "doneBody": "{names} {count, plural, one {is} other {are}} back to pending payment. We emailed {holder} and the other admins.",
+      "doneContinue": "See the registration"
     },
     "form": {
       "editMeta": "Edit registration · Admin",
@@ -724,6 +777,7 @@
       "account": "Account",
       "noAccount": "No account",
       "payment": "Payment",
+      "revertReason": "Reason for the reversion",
       "kit": "Kit",
       "bib": "Bib number",
       "cancel": "Cancel",

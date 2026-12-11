@@ -9,10 +9,15 @@ import {
   getAdminUser,
   isOwner,
   getEventSettings,
+  paymentToRevert,
+  revertReasonFor,
 } from '@/composition';
 import { requireLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
-import { editRegistrationAction } from '@/modules/payments/presentation/admin-actions';
+import {
+  editRegistrationAction,
+  revertPaymentAction,
+} from '@/modules/payments/presentation/admin-actions';
 import { AdminRegistrationForm } from '@/modules/payments/presentation/admin-registration-form';
 import { AdminShell } from '@/modules/payments/presentation/admin-shell';
 import { SessionActions } from '@/app/[locale]/_chrome/session-actions';
@@ -37,12 +42,14 @@ export default async function EditRegistrationPage({ params }: Props) {
   const registration = await findRegistration(id);
   if (!registration) notFound();
 
-  const [t, admin, settings, rows, holder] = await Promise.all([
+  const [t, admin, settings, rows, holder, toRevert, revertReason] = await Promise.all([
     getTranslations({ locale, namespace: 'admin.form' }),
     getTranslations({ locale, namespace: 'admin' }),
     getEventSettings(),
     getAdminRows(),
     registration.ownerId ? accountDirectory.accountHolder(registration.ownerId) : null,
+    paymentToRevert(registration.id),
+    revertReasonFor(registration.id, registration.ownerId),
   ]);
   const row = rows.find((item) => item.id === registration.id);
 
@@ -77,7 +84,10 @@ export default async function EditRegistrationPage({ params }: Props) {
             paymentState: row?.paymentState ?? 'pending',
             kitDelivered: row?.kitDelivered ?? false,
             bibNumber: registration.bibNumber,
+            ...(toRevert ? { revert: toRevert } : {}),
+            revertReason,
           }}
+          revertAction={revertPaymentAction}
         />
       </div>
     </AdminShell>

@@ -104,6 +104,6 @@ export async function setSettings(values: object): Promise<void> {
   await sql(
     `INSERT INTO event_settings_versions (id, "values", changed_fields, changed_by, created_at)
      VALUES (?, ?, '[]', 'test', ?)`,
-    [`settings-${settingsVersion}`, JSON.stringify(values), Date.now() + settingsVersion],
+    [`settings-${settingsVersion}`, JSON.stringify(values), Date.now()],
   );
 }

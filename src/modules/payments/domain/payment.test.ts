@@ -5,6 +5,7 @@ import {
   createPayment,
   rejectPayment,
   replaceReceipt,
+  revertPayment,
   type NewPayment,
   type Payment,
   type ReceiptFile,
@@ -150,5 +151,50 @@ describe('rejectPayment', () => {
     expect(rejectPayment(first.value, { reason: 'No', reviewerId: 'admin-1', at: JUNE_2 })).toEqual(
       { ok: false, error: { code: 'payments.not_in_review' } },
     );
+  });
+});
+
+describe('revertPayment', () => {
+  const JUNE_3 = new Date('2026-06-03T12:00:00.000Z');
+
+  function confirmed(): Payment {
+    const result = confirmPayment(created(), { reviewerId: 'admin-1', at: JUNE_2 });
+    if (!result.ok) throw new Error('fixture failed');
+    return result.value;
+  }
+
+  it('records the reason, who reverted it, and when', () => {
+    const result = revertPayment(confirmed(), {
+      reason: '  The deposit is not in the bank  ',
+      reviewerId: 'admin-2',
+      at: JUNE_3,
+    });
+
+    expect(result.ok && result.value).toMatchObject({
+      status: 'reverted',
+      revertReason: 'The deposit is not in the bank',
+      revertedBy: 'admin-2',
+      revertedAt: JUNE_3,
+    });
+  });
+
+  it('keeps the original confirmation on record', () => {
+    const result = revertPayment(confirmed(), { reason: 'No', reviewerId: 'admin-2', at: JUNE_3 });
+
+    expect(result.ok && result.value).toMatchObject({ reviewedBy: 'admin-1', reviewedAt: JUNE_2 });
+  });
+
+  it.each(['', '   '])('requires a reason, refusing %j', (reason) => {
+    expect(revertPayment(confirmed(), { reason, reviewerId: 'admin-2', at: JUNE_3 })).toEqual({
+      ok: false,
+      error: { code: 'payments.revert_reason_required' },
+    });
+  });
+
+  it('refuses a payment that is not confirmed', () => {
+    expect(revertPayment(created(), { reason: 'No', reviewerId: 'admin-2', at: JUNE_3 })).toEqual({
+      ok: false,
+      error: { code: 'payments.not_confirmed' },
+    });
   });
 });

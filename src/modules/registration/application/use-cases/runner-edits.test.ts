@@ -7,6 +7,7 @@ import type { BibNumber } from '../../domain/bib-number';
 import { createRegistration, type Registration } from '../../domain/registration';
 import type { ShirtName } from '../../domain/shirt-name';
 import { InMemoryRegistrationRepository } from '../../infrastructure/in-memory-registration-repository';
+import { InMemoryRunnerTickets } from '../../infrastructure/in-memory-runner-tickets';
 import {
   changeRunnerDistance,
   changeRunnerShirtName,
@@ -38,6 +39,7 @@ const base: Registration = {
 describe('runner edits', () => {
   let registrations: InMemoryRegistrationRepository;
   let emails: InMemoryEmailSender;
+  let runnerTickets: InMemoryRunnerTickets;
   let reporter: InMemoryErrorReporter;
   let deadline: Date | null;
   let sizes: string[];
@@ -45,6 +47,7 @@ describe('runner edits', () => {
 
   const deps = () => ({
     registrations,
+    runnerTickets,
     emails,
     reporter,
     clock: { now: () => NOW },
@@ -59,6 +62,7 @@ describe('runner edits', () => {
   beforeEach(async () => {
     registrations = new InMemoryRegistrationRepository();
     emails = new InMemoryEmailSender();
+    runnerTickets = new InMemoryRunnerTickets();
     reporter = new InMemoryErrorReporter();
     deadline = AFTER;
     sizes = ['size-a', 'size-b'];
@@ -219,6 +223,18 @@ describe('runner edits', () => {
         'reg-1',
       ]);
       expect(registrations.hasStoredRow('reg-2')).toBe(true);
+    });
+
+    it('removes the ticket a runner kept after their payment was reverted', async () => {
+      await removeAccountRunner(deps(), { userId: 'owner', registrationId: 'reg-2' });
+
+      expect(runnerTickets.removed).toEqual([{ registrationId: 'reg-2', deletedBy: 'owner' }]);
+    });
+
+    it('leaves the ticket alone when the runner cannot be removed', async () => {
+      await removeAccountRunner(deps(), { userId: 'owner', registrationId: 'reg-1' });
+
+      expect(runnerTickets.removed).toEqual([]);
     });
 
     it('refuses a runner whose payment is already confirmed', async () => {

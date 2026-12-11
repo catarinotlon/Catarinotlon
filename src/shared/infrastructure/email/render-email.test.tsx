@@ -78,6 +78,33 @@ const samples: EmailMessage[] = [
   },
   {
     ...envelope,
+    template: 'payment_reverted',
+    data: {
+      reason: 'El depósito no aparece en el banco',
+      runners: [
+        { name: 'Sofía', distance: '5K' },
+        { name: 'Mateo', distance: '3K' },
+      ],
+      paymentUrl: 'https://app.test/payment',
+    },
+  },
+  {
+    ...envelope,
+    template: 'admin_payment_reverted',
+    data: {
+      revertedBy: 'Ana',
+      holderName: 'Sofía Ramírez',
+      runners: [
+        { name: 'Sofía', distance: '5K' },
+        { name: 'Mateo', distance: '3K' },
+      ],
+      amountCents: 24690,
+      reason: 'El monto no coincide',
+      registrationUrl: 'https://app.test/admin/registrations/1',
+    },
+  },
+  {
+    ...envelope,
     template: 'bank_data_changed',
     data: { changedBy: 'Admin', settingsUrl: 'https://app.test/admin/settings' },
   },
@@ -191,6 +218,29 @@ describe('renderEmail', () => {
     expect(email.subject).toBe('Ya tienes acceso al panel de administración del Catarinotlón');
     expect(email.text).toContain('Owner');
     expect(email.html).toContain('href="https://app.test/sign-in"');
+  });
+
+  it('tells the account holder why their payment was reverted and who it affects', async () => {
+    const email = await renderEmail(
+      samples.find((sample) => sample.template === 'payment_reverted') as EmailMessage,
+    );
+
+    expect(email.text).toContain('El depósito no aparece en el banco');
+    expect(email.text).toContain('Sofía (5K)');
+    expect(email.text).toContain('Mateo (3K)');
+    expect(email.html).toContain('href="https://app.test/payment"');
+  });
+
+  it('tells the other admins who reverted which payment and why', async () => {
+    const email = await renderEmail(
+      samples.find((sample) => sample.template === 'admin_payment_reverted') as EmailMessage,
+    );
+
+    expect(email.subject).toContain('Sofía Ramírez');
+    expect(email.text).toContain('Ana');
+    expect(email.text).toContain('El monto no coincide');
+    expect(email.text).toContain('$246.90');
+    expect(email.html).toContain('href="https://app.test/admin/registrations/1"');
   });
 
   it('formats the amount as currency in the recipient’s locale', async () => {

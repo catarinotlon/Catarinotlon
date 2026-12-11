@@ -1,14 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/shared/ui/cn';
+import { DEFAULT_SETTLE_MS, useActionDone } from '@/shared/ui/use-action-done';
 
-import { ReceiptReceivedScreen, type ScreenPoint } from './receipt-received-screen';
+import { ReceiptReceivedScreen } from './receipt-received-screen';
 import { ReceiptUploadForm, type ReceiptUploadFormProps } from './receipt-upload-form';
-
-const DEFAULT_SETTLE_MS = 4800;
 
 /** Props of {@link ReceiptSubmission}. */
 export interface ReceiptSubmissionProps extends Omit<ReceiptUploadFormProps, 'onDone'> {
@@ -46,35 +45,19 @@ export function ReceiptSubmission({
 }: ReceiptSubmissionProps) {
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
-  const left = useRef(false);
-  const [received, setReceived] = useState<{ origin?: ScreenPoint } | null>(null);
-  const [leaving, setLeaving] = useState(false);
-
-  const moveOn = useCallback(() => {
-    if (left.current) return;
-    left.current = true;
-    setLeaving(true);
+  const done = useActionDone(() => {
     if (next === 'account') router.push('/account');
     else router.refresh();
-  }, [next, router]);
-
-  useEffect(() => {
-    if (!received) return;
-    const timer = setTimeout(moveOn, settleAfterMs);
-    return () => clearTimeout(timer);
-  }, [received, moveOn, settleAfterMs]);
-
-  function showReceived() {
-    const rect = box.current?.getBoundingClientRect();
-    setReceived(rect ? { origin: { x: rect.left + rect.width / 2, y: rect.bottom - 32 } } : {});
-  }
+  }, settleAfterMs);
 
   return (
     <div ref={box} className={cn('flex flex-col gap-3', className)}>
       {before}
-      <ReceiptUploadForm {...form} onDone={showReceived} />
+      <ReceiptUploadForm {...form} onDone={() => done.show(box.current)} />
       {after}
-      {received && <ReceiptReceivedScreen {...received} leaving={leaving} onContinue={moveOn} />}
+      {done.shown && (
+        <ReceiptReceivedScreen {...done.shown} leaving={done.leaving} onContinue={done.moveOn} />
+      )}
     </div>
   );
 }

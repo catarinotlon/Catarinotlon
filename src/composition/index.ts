@@ -40,9 +40,12 @@ import {
   buildAdminRows,
   buildPaymentSummary,
   confirmPaymentReview,
+  describePaymentToRevert,
+  lastRevertReason,
   registerManually,
   rejectPaymentReview,
   replacePaymentReceipt,
+  revertConfirmedPayment,
   submitReceipt,
   type PaymentContacts,
   type PaymentLinks,
@@ -70,6 +73,7 @@ import {
   type RegistrationRepository,
   type RegistrationSettingsReader,
   type RunnerEdit,
+  type RunnerTickets,
 } from '@/modules/registration';
 import { DrizzleRegistrationAuditLog } from '@/modules/registration/infrastructure/drizzle-registration-audit-log';
 import { DrizzleRegistrationRepository } from '@/modules/registration/infrastructure/drizzle-registration-repository';
@@ -83,6 +87,7 @@ import {
   type PrintBibSheetsInput,
   type Ticket,
   type TicketFactsReader,
+  type TicketRepository,
 } from '@/modules/ticketing';
 import { DrizzleKitPickupRepository } from '@/modules/ticketing/infrastructure/drizzle-kit-pickup-repository';
 import { DrizzleTicketRepository } from '@/modules/ticketing/infrastructure/drizzle-ticket-repository';
@@ -151,6 +156,8 @@ const links: PaymentLinks = {
     absolute({ pathname: '/admin/payments/[id]', params: { id: paymentId } }, locale),
   runner: (registrationId, locale) =>
     absolute({ pathname: '/account', query: { runner: registrationId } }, locale),
+  adminRegistration: (registrationId, locale) =>
+    absolute({ pathname: '/admin/registrations/[id]', params: { id: registrationId } }, locale),
 };
 
 const contacts: PaymentContacts = {
@@ -318,7 +325,23 @@ export const listRunners = (userId: string) => listAccountRunners({ registration
 export const findRegistration = (id: string) => registrations.findById(id);
 
 /** Removes an unpaid runner from the account. */
-export const removeRunnerFor = (input: RunnerEdit) => removeAccountRunner({ registrations }, input);
+const runnerTickets = (repository: TicketRepository): RunnerTickets => ({
+  softDeleteFor: async (registrationId, deletedBy) => {
+    const ticket = await repository.findByRegistration(registrationId);
+    if (ticket) await repository.softDelete(ticket.id, deletedBy);
+  },
+});
+
+export const removeRunnerFor = (input: RunnerEdit) =>
+  paymentUnitOfWork.run((repositories) =>
+    removeAccountRunner(
+      {
+        registrations: repositories.registrations,
+        runnerTickets: runnerTickets(repositories.tickets),
+      },
+      input,
+    ),
+  );
 
 /** Changes a runner's shirt name. */
 export const changeShirtNameFor = (input: RunnerEdit & { shirtName: string }) =>
@@ -395,6 +418,30 @@ export const confirmPayment = (input: { paymentId: string; adminId: string }) =>
 /** Rejects a payment as an admin. */
 export const rejectPayment = (input: { paymentId: string; adminId: string; reason: string }) =>
   rejectPaymentReview(paymentDeps, input);
+
+/** Describes the confirmed payment an admin may revert from a registration. */
+export const paymentToRevert = (registrationId: string) =>
+  describePaymentToRevert({ payments, registrations, pickups, contacts }, registrationId);
+
+/** Gives why a registration's latest payment was reverted, for admins. */
+export const revertReasonFor = async (registrationId: string, ownerId: string | null) =>
+  ownerId ? lastRevertReason(await payments.listByOwner(ownerId), registrationId) : null;
+
+/** Reverts the confirmed payment covering a registration, as an admin. */
+export const revertPayment = (input: {
+  registrationId: string;
+  adminId: string;
+  reason: string;
+  password: string;
+}) =>
+  revertConfirmedPayment(
+    {
+      ...paymentDeps,
+      pickups,
+      passwords: { verify: (userId, password) => accounts.verify(userId, password) },
+    },
+    input,
+  );
 
 /** Finds a ticket by registration. */
 export const findTicketForRegistration = (registrationId: string) =>

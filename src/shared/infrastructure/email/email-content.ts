@@ -281,6 +281,46 @@ export function buildEmailContent(
         footer: t('common.footerRunner'),
         ...footerContact,
       };
+    case 'payment_reverted':
+      return {
+        subject: t('payment_reverted.subject'),
+        title: t('payment_reverted.title'),
+        body: t('payment_reverted.body'),
+        details: [[t('common.runners'), runnerList(message.data.runners)]],
+        callout: { title: t('common.reasonLabel'), body: message.data.reason },
+        sections: [
+          { title: t('payment_reverted.nextTitle'), body: t('payment_reverted.nextBody') },
+        ],
+        cta: { label: t('payment_reverted.cta'), url: message.data.paymentUrl },
+        ...contactLine,
+        footer: t('common.footerRunner'),
+        ...footerContact,
+      };
+    case 'admin_payment_reverted':
+      return {
+        subject: t('admin_payment_reverted.subject', { holderName: message.data.holderName }),
+        title: t('admin_payment_reverted.title'),
+        body: t('admin_payment_reverted.body', {
+          revertedBy: message.data.revertedBy,
+          holderName: message.data.holderName,
+        }),
+        badge: t('common.adminBadge'),
+        details: [
+          [t('common.account'), message.data.holderName],
+          [
+            t('admin_payment_reverted.covers'),
+            t('admin_payment_reverted.coversValue', {
+              count: message.data.runners.length,
+              names: runnerList(message.data.runners),
+            }),
+          ],
+          [t('common.amount'), money(message.data.amountCents)],
+        ],
+        callout: { title: t('common.reasonLabel'), body: message.data.reason },
+        cta: { label: t('admin_payment_reverted.cta'), url: message.data.registrationUrl },
+        note: t('admin_payment_reverted.note'),
+        footer: t('common.footerAdmin'),
+      };
     case 'admin_new_receipt':
       return {
         subject: t('admin_new_receipt.subject', { uploaderName: message.data.uploaderName }),

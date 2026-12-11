@@ -51,6 +51,20 @@ export interface PaymentLinks {
   adminPayment(paymentId: string, locale: string): string;
   /** @returns The account page with one runner's registration selected. */
   runner(registrationId: string, locale: string): string;
+  /** @returns The admin screen that edits one registration. */
+  adminRegistration(registrationId: string, locale: string): string;
+}
+
+/** Re-checks an admin's password before a sensitive change. */
+export interface PaymentPasswordVerifier {
+  /**
+   * Checks a user's password.
+   *
+   * @param userId - The user.
+   * @param password - The password they entered.
+   * @returns `true` when it matches.
+   */
+  verify(userId: string, password: string): Promise<boolean>;
 }
 
 /** Tells whether the settings needed to take payments exist. */

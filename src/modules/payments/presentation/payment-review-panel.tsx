@@ -18,7 +18,7 @@ export interface PaymentReviewData {
   /** The payment's UUID. */
   paymentId: string;
   /** The review state. */
-  status: 'in_review' | 'confirmed' | 'rejected';
+  status: 'in_review' | 'confirmed' | 'rejected' | 'reverted';
   /** The protected route that streams the receipt. */
   receiptUrl: string;
   /** Whether the receipt can be shown inline as an image. */
@@ -43,6 +43,10 @@ export interface PaymentReviewData {
   rejectionReason: string | null;
   /** When the payment was reviewed. */
   reviewedAt: Date | null;
+  /** The admin's reason, when a confirmed payment was reverted. */
+  revertReason: string | null;
+  /** When the confirmed payment was reverted. */
+  revertedAt: Date | null;
 }
 
 /** Props of {@link PaymentReviewPanel}. */
@@ -204,10 +208,22 @@ export function PaymentReviewPanel({ data, confirmAction, rejectAction }: Paymen
         ) : (
           <div role="status" className="flex flex-col gap-1 rounded-lg bg-surface-raised p-4">
             <p className="m-0 font-bold">
-              {data.status === 'confirmed' ? t('confirmed') : t('rejected')}
+              {data.status === 'confirmed'
+                ? t('confirmed')
+                : data.status === 'reverted'
+                  ? t('reverted')
+                  : t('rejected')}
             </p>
             {data.rejectionReason && (
               <p className="m-0">{t('rejectedReason', { reason: data.rejectionReason })}</p>
+            )}
+            {data.revertReason && (
+              <p className="m-0">{t('rejectedReason', { reason: data.revertReason })}</p>
+            )}
+            {data.revertedAt && (
+              <p className="m-0 text-sm text-muted-foreground">
+                {t('revertedAt', { date: format.dateTime(data.revertedAt, DATE_AND_TIME_FORMAT) })}
+              </p>
             )}
             {data.reviewedAt && (
               <p className="m-0 text-sm text-muted-foreground">

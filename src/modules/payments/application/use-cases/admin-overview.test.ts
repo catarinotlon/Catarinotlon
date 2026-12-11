@@ -41,6 +41,9 @@ const payment = (overrides: Partial<Payment>): Payment => ({
   reviewedBy: null,
   reviewedAt: null,
   rejectionReason: null,
+  revertedBy: null,
+  revertedAt: null,
+  revertReason: null,
   createdAt: NOW,
   ...overrides,
 });
