@@ -19,6 +19,13 @@ describe('parseBibSheetRequest', () => {
     });
   });
 
+  it('reads a print of four bibs per tabloid sheet', () => {
+    expect(parseBibSheetRequest({ layout: 'tabloid', scope: 'paid' })).toEqual({
+      layout: 'tabloid',
+      selection: { scope: 'paid' },
+    });
+  });
+
   it('reads the runners the admin picked', () => {
     expect(parseBibSheetRequest({ layout: 'half', scope: 'custom', ids: [ID] })).toEqual({
       layout: 'half',

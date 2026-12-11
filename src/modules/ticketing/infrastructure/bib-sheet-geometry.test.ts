@@ -12,7 +12,9 @@ const QUARTER_INCH = 18;
 describe('bibSheetGeometry', () => {
   it('fills a landscape letter sheet, leaving only a quarter inch around the bib', () => {
     expect(bibSheetGeometry('full')).toEqual({
+      paper: 'LETTER',
       orientation: 'landscape',
+      cutLines: [],
       slot: { width: 792, height: 612 },
       bib: { width: 792 - QUARTER_INCH * 2, height: 612 - QUARTER_INCH * 2 },
     });
@@ -20,7 +22,22 @@ describe('bibSheetGeometry', () => {
 
   it('fills each half-letter half of a portrait sheet the same way', () => {
     expect(bibSheetGeometry('half')).toEqual({
+      paper: 'LETTER',
       orientation: 'portrait',
+      cutLines: [{ x1: 0, y1: 396, x2: 612, y2: 396 }],
+      slot: { width: 612, height: 396 },
+      bib: { width: 612 - QUARTER_INCH * 2, height: 396 - QUARTER_INCH * 2 },
+    });
+  });
+
+  it('puts four half-letter bibs on a landscape tabloid sheet, two by two', () => {
+    expect(bibSheetGeometry('tabloid')).toEqual({
+      paper: 'TABLOID',
+      orientation: 'landscape',
+      cutLines: [
+        { x1: 0, y1: 396, x2: 1224, y2: 396 },
+        { x1: 612, y1: 0, x2: 612, y2: 792 },
+      ],
       slot: { width: 612, height: 396 },
       bib: { width: 612 - QUARTER_INCH * 2, height: 396 - QUARTER_INCH * 2 },
     });
@@ -28,7 +45,7 @@ describe('bibSheetGeometry', () => {
 });
 
 describe('bibNumberSize', () => {
-  it.each(['full', 'half'] as const)(
+  it.each(['full', 'half', 'tabloid'] as const)(
     'keeps the widest five-digit number inside the %s bib',
     (layout) => {
       const { bib } = bibSheetGeometry(layout);

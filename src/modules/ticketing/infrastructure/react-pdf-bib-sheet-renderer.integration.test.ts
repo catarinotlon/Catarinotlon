@@ -36,6 +36,20 @@ describe('ReactPdfBibSheetRenderer', () => {
     ]);
   }, 30_000);
 
+  it('prints four half-letter bibs per landscape tabloid sheet', async () => {
+    const five = [
+      ...bibs,
+      { bibNumber: '30000', distance: '3K' },
+      { bibNumber: '30001', distance: '3K' },
+    ];
+    const pdf = raw(await new ReactPdfBibSheetRenderer().render({ layout: 'tabloid', bibs: five }));
+
+    expect(pageBoxes(pdf)).toEqual([
+      [0, 0, 1224, 792],
+      [0, 0, 1224, 792],
+    ]);
+  }, 30_000);
+
   it('sets the number in the same typeface as the bib on the site', async () => {
     const pdf = raw(await new ReactPdfBibSheetRenderer().render({ layout: 'full', bibs }));
 

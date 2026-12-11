@@ -24,14 +24,14 @@ export interface PrintBibSheetsDeps {
 
 /** Input of {@link printBibSheets}. */
 export interface PrintBibSheetsInput {
-  /** One or two bibs per letter sheet. */
+  /** One or two bibs per letter sheet, or four per tabloid sheet. */
   readonly layout: BibLayout;
   /** Which bibs to print. */
   readonly selection: BibSelection;
 }
 
 /**
- * Renders the chosen bib numbers as a letter-size PDF for the admins.
+ * Renders the chosen bib numbers as a printable PDF (letter or tabloid) for the admins.
  *
  * @remarks
  * Only active registrations are printed: a removed runner, even if picked,

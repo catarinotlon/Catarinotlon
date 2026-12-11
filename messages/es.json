@@ -692,14 +692,16 @@
     "bibs": {
       "open": "Imprimir números",
       "title": "Imprimir números de corredor",
-      "intro": "Genera un PDF en hoja carta con los números que se ponen al frente de la playera.",
+      "intro": "Genera un PDF en hoja carta o doble carta con los números que se ponen al frente de la playera.",
       "layout": "Tamaño",
       "layoutFull": "Uno por hoja",
       "layoutFullHelp": "Cada número ocupa una hoja carta completa.",
       "layoutHalf": "Dos por hoja",
       "layoutHalfHelp": "Dos números por hoja carta, cada uno en media carta, con una línea para cortar.",
+      "layoutTabloid": "Cuatro por hoja",
+      "layoutTabloidHelp": "Cuatro números por hoja doble carta, cada uno en media carta, con líneas para cortar.",
       "scope": "¿Qué números?",
-      "summary": "{count, plural, one {Se imprimirá # número} other {Se imprimirán # números}} en {sheets, plural, one {# hoja carta} other {# hojas carta}}.",
+      "summary": "{count, plural, one {Se imprimirá # número} other {Se imprimirán # números}} en {sheets, plural, one {# hoja} other {# hojas}} {paper, select, tabloid {doble carta} other {carta}}.",
       "download": "Descargar PDF"
     },
     "review": {
