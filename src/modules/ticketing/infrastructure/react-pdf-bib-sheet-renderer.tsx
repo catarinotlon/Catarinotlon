@@ -16,7 +16,16 @@ import { LOGO_MARK_VIEW_BOX, logoMarkShapes } from '@/shared/domain/logo-mark';
 
 import type { BibSheetDocument, BibSheetRenderer } from '../application/ports/bib-sheet-renderer';
 import { bibsPerSheet, type BibLayout, type PrintableBib } from '../domain/bib-sheet';
-import { bibCornerRadius, bibNumberSize, bibSheetGeometry, type Size } from './bib-sheet-geometry';
+import {
+  bibBandOffset,
+  bibCornerInset,
+  bibCornerRadius,
+  bibHoles,
+  bibNumberSize,
+  bibSheetGeometry,
+  capCenterShift,
+  type Size,
+} from './bib-sheet-geometry';
 import './pdf-fonts';
 
 const INK = '#121212';
@@ -24,6 +33,7 @@ const RED = '#D42016';
 const WHITE = '#FFFFFF';
 const ACCENT = '#FF5A4D';
 const CUT_LINE = '#9A9AA0';
+const HOLE_MARK = '#4E4E54';
 
 const MARK_SHAPES = logoMarkShapes({ line: WHITE, red: RED, ink: INK });
 
@@ -60,6 +70,12 @@ function LogoMark({ height }: { height: number }) {
   );
 }
 
+/** Moves a line of capitals up so the letters, not their box, are centered. */
+const centerCaps = (fontSize: number) => {
+  const shift = capCenterShift(fontSize);
+  return { marginTop: -shift, marginBottom: shift };
+};
+
 /** The red ribbon strip with black dots, from the medal. */
 function Ribbon({ width, unit }: { width: number; unit: number }) {
   const height = 2.2 * unit;
@@ -77,6 +93,33 @@ function Ribbon({ width, unit }: { width: number; unit: number }) {
 }
 
 /**
+ * Where to punch the safety-pin holes: a thin circle the size of the hole with
+ * a cross at its center, gone once the hole is punched.
+ */
+function HoleMarks({ size }: { size: Size }) {
+  const { radius, centers } = bibHoles(size);
+  const cross = radius * 0.45;
+  return (
+    <Svg width={size.width} height={size.height} style={{ position: 'absolute', top: 0, left: 0 }}>
+      {centers.map(({ x, y }) => (
+        <Path
+          key={`${x},${y}`}
+          d={[
+            `M ${x - radius} ${y} A ${radius} ${radius} 0 1 0 ${x + radius} ${y}`,
+            `A ${radius} ${radius} 0 1 0 ${x - radius} ${y} Z`,
+            `M ${x - cross} ${y} L ${x + cross} ${y}`,
+            `M ${x} ${y - cross} L ${x} ${y + cross}`,
+          ].join(' ')}
+          stroke={HOLE_MARK}
+          strokeWidth={0.6}
+          fill="none"
+        />
+      ))}
+    </Svg>
+  );
+}
+
+/**
  * One bib, drawn like the site's `RaceBib`: every size is a share of its width,
  * and the number is as large as the widest number allows.
  */
@@ -86,6 +129,11 @@ function Bib({ bib, size }: { bib: PrintableBib; size: Size }) {
   const numberSize = bibNumberSize(size);
   const padX = 5.3 * unit;
   const inner = width - padX * 2;
+  // The header and the ribbon reach the corners, where the holes are punched.
+  const edgeInset = bibCornerInset(size) - padX;
+  const edgeWidth = inner - edgeInset * 2;
+  // The header and the ribbon sit closer to the number; the number stays put.
+  const band = bibBandOffset(size);
   const heading = {
     fontFamily: 'Barlow Condensed',
     fontWeight: 900,
@@ -108,7 +156,10 @@ function Bib({ bib, size }: { bib: PrintableBib; size: Size }) {
     >
       <View
         style={{
-          width: inner,
+          marginTop: band,
+          marginBottom: -band,
+          width: edgeWidth,
+          marginLeft: edgeInset,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -116,7 +167,14 @@ function Bib({ bib, size }: { bib: PrintableBib; size: Size }) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <LogoMark height={6.3 * unit} />
-          <Text style={{ ...heading, fontSize: 5.6 * unit, marginLeft: 2 * unit }}>
+          <Text
+            style={{
+              ...heading,
+              ...centerCaps(5.6 * unit),
+              fontSize: 5.6 * unit,
+              marginLeft: 2 * unit,
+            }}
+          >
             CATARINOTLÓN <Text style={{ color: ACCENT }}>2026</Text>
           </Text>
         </View>
@@ -129,7 +187,9 @@ function Bib({ bib, size }: { bib: PrintableBib; size: Size }) {
             paddingVertical: 0.6 * unit,
           }}
         >
-          <Text style={{ ...heading, fontSize: 4.7 * unit }}>{bib.distance}</Text>
+          <Text style={{ ...heading, ...centerCaps(4.7 * unit), fontSize: 4.7 * unit }}>
+            {bib.distance}
+          </Text>
         </View>
       </View>
       <View style={{ width: inner, flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -137,6 +197,7 @@ function Bib({ bib, size }: { bib: PrintableBib; size: Size }) {
           style={{
             fontFamily: 'Barlow Condensed',
             fontWeight: 800,
+            ...centerCaps(numberSize),
             fontSize: numberSize,
             lineHeight: 1,
             letterSpacing: -0.01 * numberSize,
@@ -145,7 +206,10 @@ function Bib({ bib, size }: { bib: PrintableBib; size: Size }) {
           {bib.bibNumber}
         </Text>
       </View>
-      <Ribbon width={inner} unit={unit} />
+      <View style={{ marginLeft: edgeInset, marginTop: -band, marginBottom: band }}>
+        <Ribbon width={edgeWidth} unit={unit} />
+      </View>
+      <HoleMarks size={size} />
     </View>
   );
 }
@@ -209,7 +273,9 @@ function chunks<T>(items: readonly T[], size: number): T[][] {
  * dotted red ribbon), filling each slot up to a quarter-inch margin: one per
  * landscape letter sheet, two per portrait letter sheet (one on each
  * half-letter half), or four per landscape tabloid sheet (two by two), with
- * dashed lines to cut along.
+ * dashed lines to cut along. Each bib marks where its four safety-pin holes
+ * are punched, and its header and ribbon stay clear of them, each moved
+ * toward the number (7 mm on a half-letter bib).
  */
 export class ReactPdfBibSheetRenderer implements BibSheetRenderer {
   async render(document: BibSheetDocument): Promise<Uint8Array> {
