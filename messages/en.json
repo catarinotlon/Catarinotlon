@@ -34,7 +34,9 @@
     "generatingPdf": "Creating PDF…",
     "generatingCsv": "Creating CSV…",
     "reverting": "Reverting…",
-    "loadingRegistration": "Loading the registration…"
+    "loadingRegistration": "Loading the registration…",
+    "deleting": "Removing…",
+    "loadingPanel": "Loading the panel…"
   },
   "theme": {
     "toDark": "Switch to dark theme",
@@ -941,6 +943,28 @@
         "already_admin": "That email already belongs to an admin.",
         "admin_not_found": "That admin no longer has access."
       }
+    },
+    "remove": {
+      "dangerZone": "Danger zone",
+      "heading": "Remove runner",
+      "body": "You can only remove a runner who has not paid yet. They disappear from the panel and from their account, and their bib number is never used again.",
+      "label": "Remove {name}",
+      "question": "Remove {name}?",
+      "confirmBody": "Enter your password to confirm. This cannot be undone from the panel.",
+      "password": "Your password, to confirm",
+      "confirm": "Yes, remove",
+      "cancel": "Cancel",
+      "noPassword": "You signed in with Google, so your account has no password yet, and we need one to remove runners. Create it with the link we email you and come back here; you can keep signing in with Google.",
+      "createPassword": "Create my password",
+      "errors": {
+        "password_required": "Enter your password to remove this runner.",
+        "wrong_password": "The password is incorrect.",
+        "not_removable": "This runner can no longer be removed: their payment is already in review or confirmed.",
+        "not_found": "We could not find that registration."
+      },
+      "doneTitle": "Runner removed",
+      "doneBody": "{name} no longer appears in the panel or in their account.",
+      "doneContinue": "Back to the panel"
     }
   },
   "status": {
