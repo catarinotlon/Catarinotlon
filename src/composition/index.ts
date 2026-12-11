@@ -58,6 +58,7 @@ import { LocalReceiptStorage } from '@/modules/payments/infrastructure/local-rec
 import { VercelBlobReceiptStorage } from '@/modules/payments/infrastructure/vercel-blob-receipt-storage';
 import {
   adminEditRegistration,
+  adminRemoveRegistration,
   changeRunnerDistance,
   changeRunnerShirtName,
   changeRunnerShirtSize,
@@ -67,6 +68,7 @@ import {
   removeAccountRunner,
   sendRaceReminders,
   type AdminEditInput,
+  type AdminRemoveInput,
   type ExportRegistrationsInput,
   type RegisterRunnerInput,
   type RegistrationAuditLog,
@@ -93,6 +95,7 @@ import { DrizzleKitPickupRepository } from '@/modules/ticketing/infrastructure/d
 import { DrizzleTicketRepository } from '@/modules/ticketing/infrastructure/drizzle-ticket-repository';
 import { ReactPdfBibSheetRenderer } from '@/modules/ticketing/infrastructure/react-pdf-bib-sheet-renderer';
 import { ReactPdfTicketRenderer } from '@/modules/ticketing/infrastructure/react-pdf-ticket-renderer';
+import type { PasswordVerifier } from '@/shared/domain/password-verifier';
 import type { UnitOfWork } from '@/shared/domain/unit-of-work';
 import { isAuthorizedCronRequest } from '@/shared/infrastructure/cron-auth';
 import {
@@ -124,6 +127,10 @@ const eraser = new DrizzlePersonalDataEraser(db);
 
 /** Account operations for the identity forms. */
 export const accounts = new BetterAuthAccounts(auth, getHeaders);
+
+const adminPasswords: PasswordVerifier = {
+  verify: (userId, password) => accounts.verify(userId, password),
+};
 
 const currentUser = new BetterAuthCurrentUserProvider(
   (input) => auth.api.getSession(input),
@@ -371,6 +378,10 @@ export const adminEdit = (input: AdminEditInput) =>
     input,
   );
 
+/** Removes an unpaid runner as an admin, after re-checking the admin's password. */
+export const adminRemove = (input: AdminRemoveInput) =>
+  adminRemoveRegistration({ registrations, passwords: adminPasswords }, input);
+
 /** Registers someone by hand, as an admin. */
 export const adminRegister = (input: RegisterManuallyInput) =>
   registerManually(
@@ -438,7 +449,7 @@ export const revertPayment = (input: {
     {
       ...paymentDeps,
       pickups,
-      passwords: { verify: (userId, password) => accounts.verify(userId, password) },
+      passwords: adminPasswords,
     },
     input,
   );
@@ -474,7 +485,7 @@ export const saveEventSettings = (input: UpdateEventSettingsInput) =>
   updateEventSettings(
     {
       settings,
-      passwords: { verify: (userId, password) => accounts.verify(userId, password) },
+      passwords: adminPasswords,
       admins: { adminEmails },
       links: { settings: (locale) => absolute('/admin/settings', locale) },
       emails,

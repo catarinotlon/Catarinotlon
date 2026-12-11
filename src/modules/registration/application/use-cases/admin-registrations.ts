@@ -1,5 +1,6 @@
 import { sendAfterCommit, type EmailSender } from '@/shared/domain/email';
 import type { ErrorReporter } from '@/shared/domain/error-reporter';
+import type { PasswordVerifier } from '@/shared/domain/password-verifier';
 import { err, ok, type DomainError, type Result } from '@/shared/domain/result';
 import type { Clock, IdGenerator } from '@/shared/domain/system-ports';
 import type { UnitOfWork } from '@/shared/domain/unit-of-work';
@@ -14,6 +15,8 @@ import {
   changeDistance,
   changeShirtName,
   changeShirtSize,
+  ensureRemovableByOwner,
+  type NotRemovable,
   type Registration,
   type RegistrationStatus,
 } from '../../domain/registration';
@@ -347,4 +350,68 @@ export async function adminEditRegistration(
   }
 
   return ok(updated);
+}
+
+/** Ports required by {@link adminRemoveRegistration}. */
+export interface AdminRemoveDeps {
+  /** Registration storage. */
+  readonly registrations: RegistrationRepository;
+  /** Re-checks the admin's password. */
+  readonly passwords: PasswordVerifier;
+}
+
+/** Input of {@link adminRemoveRegistration}. */
+export interface AdminRemoveInput {
+  /** The admin. The caller must have verified the role. */
+  readonly adminId: string;
+  /** The registration's UUID. */
+  readonly registrationId: string;
+  /** The admin's password, re-entered to confirm the removal. */
+  readonly password: string;
+}
+
+/** Expected failures of {@link adminRemoveRegistration}. */
+export type AdminRemoveError =
+  | RegistrationNotFound
+  | NotRemovable
+  | DomainError<'registration.password_required'>
+  | DomainError<'registration.wrong_password'>;
+
+/**
+ * Removes a runner who has not paid, as an admin.
+ *
+ * @remarks
+ * The admin must re-enter their password: it is the lock on this action.
+ * Only a runner still waiting for payment can be removed; one covered by a
+ * receipt in review or already confirmed stays, since there are no
+ * cancellations or refunds. The registration is soft-deleted with the admin
+ * recorded as who removed it, and its bib number is never reused. An account
+ * left without runners goes back to `incomplete`.
+ *
+ * @param deps - The required ports.
+ * @param input - The admin, the registration, and the admin's password.
+ * @returns Nothing, or an expected error.
+ *
+ * @example
+ * ```ts
+ * await adminRemoveRegistration(deps, { adminId, registrationId, password });
+ * ```
+ */
+export async function adminRemoveRegistration(
+  deps: AdminRemoveDeps,
+  input: AdminRemoveInput,
+): Promise<Result<void, AdminRemoveError>> {
+  if (!input.password) return err('registration.password_required');
+  if (!(await deps.passwords.verify(input.adminId, input.password))) {
+    return err('registration.wrong_password');
+  }
+
+  const registration = await deps.registrations.findById(input.registrationId);
+  if (!registration) return err('registration.not_found');
+
+  const removable = ensureRemovableByOwner(registration);
+  if (!removable.ok) return removable;
+
+  await deps.registrations.softDelete(registration.id, input.adminId);
+  return ok(undefined);
 }

@@ -32,6 +32,28 @@ export const Inverse: Story = { args: { variant: 'inverse' } };
 /** A low-emphasis action. */
 export const Ghost: Story = { args: { variant: 'ghost' } };
 
+/** The red-text color token, read from the page so the story follows the active theme. */
+function redTextColor(canvasElement: HTMLElement): string {
+  const probe = document.createElement('span');
+  probe.className = 'text-primary-text';
+  canvasElement.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+}
+
+/** An action that removes something for good: red outline and text, filled red on hover. */
+export const Danger: Story = {
+  args: { variant: 'danger', children: 'Eliminar' },
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement).getByRole('button', { name: 'Eliminar' });
+    const red = redTextColor(canvasElement);
+    await expect(getComputedStyle(button).color).toBe(red);
+    await expect(getComputedStyle(button).borderColor).toBe(red);
+    await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  },
+};
+
 /** Full width, for forms on narrow screens. */
 export const FullWidth: Story = { args: { fullWidth: true } };
 

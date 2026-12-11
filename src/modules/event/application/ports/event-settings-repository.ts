@@ -48,17 +48,7 @@ export interface EventSettingsRepository {
   append(version: EventSettingsVersion): Promise<void>;
 }
 
-/** Re-checks an admin's password before a sensitive change. */
-export interface PasswordVerifier {
-  /**
-   * Verifies a password.
-   *
-   * @param userId - The admin's user ID.
-   * @param password - The password they re-entered.
-   * @returns `true` when it is correct.
-   */
-  verify(userId: string, password: string): Promise<boolean>;
-}
+export type { PasswordVerifier } from '@/shared/domain/password-verifier';
 
 /** The admin recipients of a sensitive-change alert. */
 export interface AdminRecipients {

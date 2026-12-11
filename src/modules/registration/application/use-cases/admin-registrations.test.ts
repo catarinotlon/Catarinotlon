@@ -10,6 +10,7 @@ import { InMemoryRegistrationAuditLog } from '../../infrastructure/in-memory-reg
 import { InMemoryRegistrationRepository } from '../../infrastructure/in-memory-registration-repository';
 import {
   adminEditRegistration,
+  adminRemoveRegistration,
   buildRegistrationsCsv,
   buildShirtNamesCsv,
   registrationTotals,
@@ -319,5 +320,67 @@ describe('adminEditRegistration', () => {
     });
 
     expect(result).toEqual({ ok: false, error: { code: 'registration.not_found' } });
+  });
+});
+
+describe('adminRemoveRegistration', () => {
+  let registrations: InMemoryRegistrationRepository;
+
+  const passwords = {
+    verify: async (userId: string, password: string) =>
+      userId === 'admin-1' && password === 'right password',
+  };
+  const remove = (registrationId: string, password = 'right password') =>
+    adminRemoveRegistration(
+      { registrations, passwords },
+      { adminId: 'admin-1', registrationId, password },
+    );
+
+  beforeEach(async () => {
+    registrations = new InMemoryRegistrationRepository();
+    const bibs = ['20001', '20002'] as BibNumber[];
+    await registrations.insert(sofia);
+    for (const [index, item] of unpaid.entries()) {
+      await registrations.insert({ ...item, bibNumber: bibs[index] ?? item.bibNumber });
+    }
+  });
+
+  it('soft-deletes an unpaid runner and records the admin', async () => {
+    expect(await remove('pending')).toEqual({ ok: true, value: undefined });
+
+    expect(await registrations.findById('pending')).toBeNull();
+    expect(registrations.hasStoredRow('pending')).toBe(true);
+    expect(registrations.deletedByOf('pending')).toBe('admin-1');
+  });
+
+  it('asks for the password before removing anything', async () => {
+    expect(await remove('pending', '')).toEqual({
+      ok: false,
+      error: { code: 'registration.password_required' },
+    });
+    expect(await registrations.findById('pending')).not.toBeNull();
+  });
+
+  it('keeps the runner when the password is wrong', async () => {
+    expect(await remove('pending', 'wrong password')).toEqual({
+      ok: false,
+      error: { code: 'registration.wrong_password' },
+    });
+    expect(await registrations.findById('pending')).not.toBeNull();
+  });
+
+  it.each(['review', 'sofia'])('keeps a runner whose payment is %s', async (id) => {
+    expect(await remove(id)).toEqual({
+      ok: false,
+      error: { code: 'registration.not_removable' },
+    });
+    expect(await registrations.findById(id)).not.toBeNull();
+  });
+
+  it('fails for an unknown registration', async () => {
+    expect(await remove('missing')).toEqual({
+      ok: false,
+      error: { code: 'registration.not_found' },
+    });
   });
 });

@@ -55,17 +55,7 @@ export interface PaymentLinks {
   adminRegistration(registrationId: string, locale: string): string;
 }
 
-/** Re-checks an admin's password before a sensitive change. */
-export interface PaymentPasswordVerifier {
-  /**
-   * Checks a user's password.
-   *
-   * @param userId - The user.
-   * @param password - The password they entered.
-   * @returns `true` when it matches.
-   */
-  verify(userId: string, password: string): Promise<boolean>;
-}
+export type { PasswordVerifier as PaymentPasswordVerifier } from '@/shared/domain/password-verifier';
 
 /** Tells whether the settings needed to take payments exist. */
 export interface PaymentAvailability {

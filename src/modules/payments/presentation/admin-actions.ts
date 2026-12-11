@@ -7,6 +7,7 @@ import { z } from 'zod';
 import {
   adminEdit,
   adminRegister,
+  adminRemove,
   confirmPayment,
   getAdminUser,
   getEventSettings,
@@ -240,6 +241,37 @@ export async function editRegistrationAction(
     ...runner.fields,
   });
   return result.ok ? savedAdminData() : registrationError(result.error.code);
+}
+
+const REMOVE_FIELD_ERRORS = new Set(['password_required', 'wrong_password']);
+
+/**
+ * Removes a runner who has not paid, once the admin re-enters their password.
+ *
+ * @param _state - The previous form state.
+ * @param data - The submitted form: the registration and the admin's password.
+ * @returns An error. On success it redirects to the registrations list.
+ */
+export async function removeRegistrationAction(
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const admin = await getAdminUser();
+  if (!admin.ok) return NOT_AUTHORIZED;
+
+  const result = await adminRemove({
+    adminId: admin.value.id,
+    registrationId: text(data, 'registrationId'),
+    password: String(data.get('password') ?? ''),
+  });
+  if (!result.ok) {
+    const name = errorName(result.error.code);
+    const key = `admin.remove.errors.${name}`;
+    return REMOVE_FIELD_ERRORS.has(name) ? { fieldErrors: { password: key } } : { formError: key };
+  }
+
+  revalidatePath('/[locale]/admin', 'layout');
+  return redirect({ href: '/admin', locale: await getLocale() });
 }
 
 /**

@@ -26,6 +26,7 @@ import {
   deliverKitAction,
   editRegistrationAction,
   rejectPaymentAction,
+  removeRegistrationAction,
   revertPaymentAction,
   saveSettingsAction,
   undoKitAction,
@@ -81,6 +82,19 @@ async function runnerInReview() {
   return { email, registrationId, paymentId: String(payment?.id) };
 }
 
+async function unpaidRunner() {
+  const email = `unpaid-${++counter}@actions.test`;
+  await signUpAndVerify(email);
+  const [row] = await sql(
+    'SELECT r.id FROM registrations r JOIN user u ON u.id = r.owner_id WHERE u.email = ?',
+    [email],
+  );
+  return { email, registrationId: String(row?.id) };
+}
+
+const removal = async (id: string) =>
+  (await sql('SELECT deleted_at, deleted_by FROM registrations WHERE id = ?', [id]))[0];
+
 async function confirmedRunner() {
   const runner = await runnerInReview();
   await asAdmin();
@@ -115,6 +129,7 @@ describe('admin server actions', () => {
       ['editRegistrationAction', editRegistrationAction],
       ['createRegistrationAction', createRegistrationAction],
       ['saveSettingsAction', saveSettingsAction],
+      ['removeRegistrationAction', removeRegistrationAction],
     ] as const;
 
     it.each(actions)('%s refuses a signed-out visitor', async (_name, action) => {
@@ -506,6 +521,54 @@ describe('admin server actions', () => {
       ]);
       expect(row?.status).toBe('pending_payment');
       expect(await tickets(String(row?.id))).toEqual([]);
+    });
+  });
+
+  describe('removing an unpaid runner', () => {
+    it('soft-deletes the runner, records the admin, and returns to the list', async () => {
+      const { registrationId } = await unpaidRunner();
+      await asAdmin();
+      const admin = await getAdminUser();
+
+      const target = await redirectOf(() =>
+        removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
+      );
+
+      expect(target).toBe('/es/admin');
+      const row = await removal(registrationId);
+      expect(row?.deleted_at).not.toBeNull();
+      expect(row?.deleted_by).toBe(admin.ok ? admin.value.id : 'no admin');
+      expect(requestContext.revalidated).toContain('/[locale]/admin:layout');
+    });
+
+    it('asks for the admin’s password', async () => {
+      const { registrationId } = await unpaidRunner();
+      await asAdmin();
+
+      expect(await removeRegistrationAction({}, form({ registrationId }))).toEqual({
+        fieldErrors: { password: 'admin.remove.errors.password_required' },
+      });
+      expect((await removal(registrationId))?.deleted_at).toBeNull();
+    });
+
+    it('keeps the runner when the password is wrong', async () => {
+      const { registrationId } = await unpaidRunner();
+      await asAdmin();
+
+      expect(
+        await removeRegistrationAction({}, form({ registrationId, password: 'wrong-password' })),
+      ).toEqual({ fieldErrors: { password: 'admin.remove.errors.wrong_password' } });
+      expect((await removal(registrationId))?.deleted_at).toBeNull();
+    });
+
+    it('keeps a runner whose receipt is in review', async () => {
+      const { registrationId } = await runnerInReview();
+      await asAdmin();
+
+      expect(
+        await removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
+      ).toEqual({ formError: 'admin.remove.errors.not_removable' });
+      expect((await removal(registrationId))?.deleted_at).toBeNull();
     });
   });
 
