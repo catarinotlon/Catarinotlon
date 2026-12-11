@@ -111,3 +111,112 @@ export function bibNumberSize(bib: Size): number {
 export function bibCornerRadius(bib: Size): number {
   return bib.width * 0.05;
 }
+
+/** A point on the bib, in points from its top-left corner. */
+export interface Point {
+  /** From the left edge. */
+  readonly x: number;
+  /** From the top edge. */
+  readonly y: number;
+}
+
+/** Where the safety-pin holes go on a bib. */
+export interface BibHoles {
+  /** The radius of each hole, in points. */
+  readonly radius: number;
+  /** The centers: top left, top right, bottom left, bottom right. */
+  readonly centers: readonly Point[];
+}
+
+/** One millimeter in points. */
+const MM = 72 / 25.4;
+/** The organizer's hole punch: 6.5 mm across. */
+const HOLE_DIAMETER = 6.5 * MM;
+/** How far the hole's edge sits from the bib's edges. */
+const HOLE_GAP = 7 * MM;
+/** The room kept between a hole and anything printed near it. */
+const HOLE_CLEARANCE = 2 * MM;
+
+/**
+ * Where the organizer punches the safety-pin holes on a printed bib.
+ *
+ * @remarks
+ * The punch makes 6.5 mm holes, one in each corner, with their edge 7 mm in
+ * from both edges of the bib. These are physical sizes: they stay the same
+ * whatever the layout.
+ *
+ * @param bib - The bib's size.
+ * @returns The hole radius and the four centers, relative to the bib.
+ */
+export function bibHoles(bib: Size): BibHoles {
+  const radius = HOLE_DIAMETER / 2;
+  const offset = HOLE_GAP + radius;
+  const right = bib.width - offset;
+  const bottom = bib.height - offset;
+  return {
+    radius,
+    centers: [
+      { x: offset, y: offset },
+      { x: right, y: offset },
+      { x: offset, y: bottom },
+      { x: right, y: bottom },
+    ],
+  };
+}
+
+/**
+ * The side padding of the bib's header and ribbon, which run past the corner
+ * holes: wide enough to keep them 2 mm clear of the holes, and never narrower
+ * than the bib's usual side padding.
+ *
+ * @param bib - The bib's size.
+ * @returns The padding in points.
+ */
+export function bibCornerInset(bib: Size): number {
+  const hole = HOLE_GAP + HOLE_DIAMETER + HOLE_CLEARANCE;
+  return Math.max(bib.width * SIDE_PADDING, hole);
+}
+
+/** Barlow Condensed's ascent, in em: where the baseline sits below the top of a text box. */
+const BARLOW_CONDENSED_ASCENT = 1;
+/** Barlow Condensed's cap height, in em: the height of capitals and digits. */
+const BARLOW_CONDENSED_CAP_HEIGHT = 0.7;
+
+/**
+ * How far to lift a line of Barlow Condensed capitals or digits so that they,
+ * not their text box, are centered.
+ *
+ * @remarks
+ * In a text box with line height 1, the baseline sits one ascent below the
+ * top, so the middle of the capitals falls 0.15 em below the middle of the
+ * box. Centering the box (`alignItems: 'center'`) would leave the letters low
+ * next to the logo and inside the distance pill.
+ *
+ * @param fontSize - The font size, in points.
+ * @returns The distance to move the text up, in points.
+ */
+export function capCenterShift(fontSize: number): number {
+  return (BARLOW_CONDENSED_ASCENT - BARLOW_CONDENSED_CAP_HEIGHT / 2 - 0.5) * fontSize;
+}
+
+/** The width of a half-letter bib, the size the organizer chose the band offset on. */
+const HALF_LETTER_BIB_WIDTH = HALF_LETTER.width - MARGIN * 2;
+/** How far the header and the ribbon move toward the number on a half-letter bib. */
+const HALF_LETTER_BAND_OFFSET = 7 * MM;
+
+/**
+ * How far the header moves down and the ribbon moves up, toward the number,
+ * from the bib's padding.
+ *
+ * @remarks
+ * The organizer chose 7 mm on a half-letter bib, where the header and the
+ * ribbon sat too close to the edges. It grows with the bib like the rest of
+ * its drawing, so every layout keeps the same proportions; the number stays
+ * where it is.
+ *
+ * @param bib - The bib's size.
+ * @returns The offset in points.
+ */
+export function bibBandOffset(bib: Size): number {
+  return (bib.width * HALF_LETTER_BAND_OFFSET) / HALF_LETTER_BIB_WIDTH;
+}
