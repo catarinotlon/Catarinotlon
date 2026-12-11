@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { registrationOf, setEventSettings, TEST_SETTINGS, uniqueEmail } from './support/database';
-import { asAdmin, openReview, PASSWORD, signIn, signUp, uploadReceipt } from './support/flows';
+import { asAdmin, PASSWORD, signIn, signUp, uploadReceipt, confirmPayment } from './support/flows';
 
 /** Signs a runner up, pays, and has an admin confirm the payment. */
 async function confirmedRunner(page: Page, browser: Browser, prefix: string) {
@@ -12,9 +12,7 @@ async function confirmedRunner(page: Page, browser: Browser, prefix: string) {
   await signIn(page, email);
   await uploadReceipt(page);
   await asAdmin(browser, async (admin) => {
-    await openReview(admin, name);
-    await admin.getByRole('button', { name: 'Confirmar pago' }).click();
-    await expect(admin.getByText('Pago confirmado')).toBeVisible();
+    await confirmPayment(admin, name);
   });
   return { name, editUrl: `/es/admin/inscripciones/${await registrationOf(email)}` };
 }

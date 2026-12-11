@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import type { FormAction } from '@/shared/ui/form-state';
@@ -122,6 +123,105 @@ export const ReviewInProgress: Story = {
     await expect(canvas.getByText('Emilio Cruz (5K, n.º 31758)')).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Abrir en tamaño completo' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Confirmar pago' })).toBeVisible();
+  },
+};
+
+const confirmedScreen = (canvasElement: HTMLElement) =>
+  within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Pago confirmado' });
+
+/** Once confirmed, the red full-screen confirmation says who has a ticket and who was emailed. */
+export const ConfirmShowsDone: Story = {
+  render: () => (
+    <PaymentReviewPanel
+      data={review}
+      confirmAction={confirm}
+      rejectAction={confirm}
+      settleAfterMs={60_000}
+    />
+  ),
+  parameters: { nextjs: { appDirectory: true } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Confirmar pago' }));
+    const done = await confirmedScreen(canvasElement);
+
+    await expect(done).toHaveAccessibleDescription(
+      'Emilio Cruz ya tiene su boleto. Le enviamos la confirmación por correo a Emilio Cruz.',
+    );
+    await expect(done.querySelector('[data-glyph="check"]')).not.toBeNull();
+  },
+};
+
+/** Several runners read in the plural. */
+export const ConfirmShowsDoneForSeveral: Story = {
+  render: () => (
+    <PaymentReviewPanel
+      data={{
+        ...review,
+        runners: [
+          { id: 'b', name: 'Emilio Cruz', distance: '5K', bib: '31758' },
+          { id: 'c', name: 'Ana Cruz', distance: '3K', bib: '31759' },
+        ],
+      }}
+      confirmAction={confirm}
+      rejectAction={confirm}
+      settleAfterMs={60_000}
+    />
+  ),
+  parameters: { nextjs: { appDirectory: true } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Confirmar pago' }));
+
+    await expect(await confirmedScreen(canvasElement)).toHaveAccessibleDescription(
+      'Emilio Cruz y Ana Cruz ya tienen su boleto. Le enviamos la confirmación por correo a Emilio Cruz.',
+    );
+  },
+};
+
+/** "Back to the panel" opens the registrations list, once. */
+export const ConfirmGoesToPanel: Story = {
+  render: () => (
+    <PaymentReviewPanel
+      data={review}
+      confirmAction={confirm}
+      rejectAction={confirm}
+      settleAfterMs={60_000}
+    />
+  ),
+  parameters: { nextjs: { appDirectory: true } },
+  beforeEach: () => {
+    getRouter().push.mockClear();
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Confirmar pago' }));
+    const button = within(await confirmedScreen(canvasElement)).getByRole('button', {
+      name: 'Volver al panel',
+    });
+    await userEvent.click(button);
+    await userEvent.click(button, { pointerEventsCheck: 0 });
+
+    await expect(getRouter().push).toHaveBeenCalledTimes(1);
+    await expect(getRouter().push).toHaveBeenCalledWith('/es/admin');
+  },
+};
+
+/** A rejection does not show the confirmation. */
+export const RejectShowsNoConfirmation: Story = {
+  render: () => (
+    <PaymentReviewPanel
+      data={review}
+      confirmAction={async () => ({})}
+      rejectAction={confirm}
+      settleAfterMs={60_000}
+    />
+  ),
+  parameters: { nextjs: { appDirectory: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText(/Motivo del rechazo/), 'El monto no coincide');
+    await userEvent.click(canvas.getByRole('button', { name: 'Rechazar comprobante' }));
+
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    await expect(within(canvasElement.ownerDocument.body).queryByRole('dialog')).toBeNull();
   },
 };
 

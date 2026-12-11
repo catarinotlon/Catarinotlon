@@ -726,7 +726,10 @@
       "revertedAt": "Reverted on {date}",
       "reviewedBy": "Reviewed on {date}",
       "reasonRequired": "Enter the rejection reason.",
-      "pdfPreview": "This receipt is a PDF. Open it at full size to compare it with your bank."
+      "pdfPreview": "This receipt is a PDF. Open it at full size to compare it with your bank.",
+      "doneTitle": "Payment confirmed",
+      "doneBody": "{names} {count, plural, one {has their ticket} other {have their tickets}}. We emailed the confirmation to {holder}.",
+      "doneContinue": "Back to the panel"
     },
     "revert": {
       "button": "Revert payment",
