@@ -561,6 +561,22 @@ describe('admin server actions', () => {
       expect((await removal(registrationId))?.deleted_at).toBeNull();
     });
 
+    it('removes a runner whose payment was reverted, with the ticket they kept', async () => {
+      const { registrationId } = await confirmedRunner();
+      await revertPaymentAction(
+        {},
+        form({ registrationId, reason: 'deposit', password: PASSWORD }),
+      );
+      expect(await tickets(registrationId)).toHaveLength(1);
+
+      await redirectOf(() =>
+        removeRegistrationAction({}, form({ registrationId, password: PASSWORD })),
+      );
+
+      expect((await removal(registrationId))?.deleted_at).not.toBeNull();
+      expect(await tickets(registrationId)).toEqual([]);
+    });
+
     it('keeps a runner whose receipt is in review', async () => {
       const { registrationId } = await runnerInReview();
       await asAdmin();

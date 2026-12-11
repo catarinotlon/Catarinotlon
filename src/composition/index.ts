@@ -380,7 +380,21 @@ export const adminEdit = (input: AdminEditInput) =>
 
 /** Removes an unpaid runner as an admin, after re-checking the admin's password. */
 export const adminRemove = (input: AdminRemoveInput) =>
-  adminRemoveRegistration({ registrations, passwords: adminPasswords }, input);
+  adminRemoveRegistration(
+    {
+      unitOfWork: {
+        run: (work) =>
+          paymentUnitOfWork.run((repositories) =>
+            work({
+              registrations: repositories.registrations,
+              runnerTickets: runnerTickets(repositories.tickets),
+            }),
+          ),
+      },
+      passwords: adminPasswords,
+    },
+    input,
+  );
 
 /** Registers someone by hand, as an admin. */
 export const adminRegister = (input: RegisterManuallyInput) =>

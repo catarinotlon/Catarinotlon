@@ -23,6 +23,7 @@ import {
 import { parseShirtName, type ShirtNameRequired } from '../../domain/shirt-name';
 import type { RegistrationAuditLog } from '../ports/registration-audit-log';
 import type { RegistrationRepository } from '../ports/registration-repository';
+import type { RunnerTickets } from '../ports/runner-tickets';
 import type { AccountEmailLookup, AccountLinks, RegistrationNotFound } from './runner-edits';
 
 /** Filters of the admin registrations table. */
@@ -354,9 +355,12 @@ export async function adminEditRegistration(
 
 /** Ports required by {@link adminRemoveRegistration}. */
 export interface AdminRemoveDeps {
-  /** Registration storage. */
-  readonly registrations: RegistrationRepository;
-  /** Re-checks the admin's password. */
+  /** Transaction runner over the registration and the ticket it may keep. */
+  readonly unitOfWork: UnitOfWork<{
+    readonly registrations: RegistrationRepository;
+    readonly runnerTickets: RunnerTickets;
+  }>;
+  /** Re-checks the admin's password, before any transaction opens. */
   readonly passwords: PasswordVerifier;
 }
 
@@ -385,8 +389,9 @@ export type AdminRemoveError =
  * Only a runner still waiting for payment can be removed; one covered by a
  * receipt in review or already confirmed stays, since there are no
  * cancellations or refunds. The registration is soft-deleted with the admin
- * recorded as who removed it, and its bib number is never reused. An account
- * left without runners goes back to `incomplete`.
+ * recorded as who removed it, and its bib number is never reused. A ticket
+ * kept from a reverted payment is soft-deleted with it. An account left
+ * without runners goes back to `incomplete`.
  *
  * @param deps - The required ports.
  * @param input - The admin, the registration, and the admin's password.
@@ -406,12 +411,15 @@ export async function adminRemoveRegistration(
     return err('registration.wrong_password');
   }
 
-  const registration = await deps.registrations.findById(input.registrationId);
-  if (!registration) return err('registration.not_found');
+  return deps.unitOfWork.run(async ({ registrations, runnerTickets }) => {
+    const registration = await registrations.findById(input.registrationId);
+    if (!registration) return err('registration.not_found');
 
-  const removable = ensureRemovableByOwner(registration);
-  if (!removable.ok) return removable;
+    const removable = ensureRemovableByOwner(registration);
+    if (!removable.ok) return removable;
 
-  await deps.registrations.softDelete(registration.id, input.adminId);
-  return ok(undefined);
+    await runnerTickets.softDeleteFor(registration.id, input.adminId);
+    await registrations.softDelete(registration.id, input.adminId);
+    return ok(undefined);
+  });
 }

@@ -8,6 +8,7 @@ import { createRegistration, type Registration } from '../../domain/registration
 import type { ShirtName } from '../../domain/shirt-name';
 import { InMemoryRegistrationAuditLog } from '../../infrastructure/in-memory-registration-audit-log';
 import { InMemoryRegistrationRepository } from '../../infrastructure/in-memory-registration-repository';
+import { InMemoryRunnerTickets } from '../../infrastructure/in-memory-runner-tickets';
 import {
   adminEditRegistration,
   adminRemoveRegistration,
@@ -325,19 +326,34 @@ describe('adminEditRegistration', () => {
 
 describe('adminRemoveRegistration', () => {
   let registrations: InMemoryRegistrationRepository;
+  let runnerTickets: InMemoryRunnerTickets;
 
   const passwords = {
     verify: async (userId: string, password: string) =>
       userId === 'admin-1' && password === 'right password',
   };
+  let transactions: number;
+  const unitOfWork = {
+    run: <T>(
+      work: (repositories: {
+        registrations: InMemoryRegistrationRepository;
+        runnerTickets: InMemoryRunnerTickets;
+      }) => Promise<T>,
+    ) => {
+      transactions += 1;
+      return work({ registrations, runnerTickets });
+    },
+  };
   const remove = (registrationId: string, password = 'right password') =>
     adminRemoveRegistration(
-      { registrations, passwords },
+      { unitOfWork, passwords },
       { adminId: 'admin-1', registrationId, password },
     );
 
   beforeEach(async () => {
     registrations = new InMemoryRegistrationRepository();
+    runnerTickets = new InMemoryRunnerTickets();
+    transactions = 0;
     const bibs = ['20001', '20002'] as BibNumber[];
     await registrations.insert(sofia);
     for (const [index, item] of unpaid.entries()) {
@@ -351,6 +367,26 @@ describe('adminRemoveRegistration', () => {
     expect(await registrations.findById('pending')).toBeNull();
     expect(registrations.hasStoredRow('pending')).toBe(true);
     expect(registrations.deletedByOf('pending')).toBe('admin-1');
+  });
+
+  it('removes the ticket kept from a reverted payment, recording the admin', async () => {
+    await remove('pending');
+
+    expect(runnerTickets.removed).toEqual([{ registrationId: 'pending', deletedBy: 'admin-1' }]);
+  });
+
+  it('leaves the ticket alone when the runner cannot be removed', async () => {
+    await remove('review');
+    await remove('pending', 'wrong password');
+
+    expect(runnerTickets.removed).toEqual([]);
+  });
+
+  it('checks the password before opening a transaction', async () => {
+    await remove('pending', 'wrong password');
+    await remove('pending', '');
+
+    expect(transactions).toBe(0);
   });
 
   it('asks for the password before removing anything', async () => {
