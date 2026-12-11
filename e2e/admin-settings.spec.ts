@@ -82,11 +82,15 @@ test.describe('admin event settings', () => {
   });
 
   test('exports registrations as CSV for admins only', async ({ page, browser }) => {
-    const anonymous = await page.request.get('/api/admin/exports/registrations');
+    const anonymous = await page.request.post('/api/admin/exports/registrations', {
+      data: { scope: 'all' },
+    });
     expect(anonymous.status()).toBe(404);
 
     await asAdmin(browser, async (admin) => {
-      const response = await admin.request.get('/api/admin/exports/shirts');
+      const response = await admin.request.post('/api/admin/exports/shirts', {
+        data: { scope: 'all' },
+      });
 
       expect(response.status()).toBe(200);
       expect(response.headers()['content-type']).toContain('text/csv');

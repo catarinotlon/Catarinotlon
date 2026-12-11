@@ -26,9 +26,18 @@ export {
   type AdminEditError,
   type AdminEditInput,
   type RegistrationFilter,
+  type RegistrationsCsvHeaders,
   type RegistrationTotals,
+  type ShirtNamesCsvHeaders,
   type ShirtSizesReader,
+  type StatusLabels,
 } from './application/use-cases/admin-registrations';
+export {
+  exportRegistrations,
+  type ExportKind,
+  type ExportRegistrationsDeps,
+  type ExportRegistrationsInput,
+} from './application/use-cases/export-registrations';
 export {
   changeRunnerDistance,
   changeRunnerShirtName,
@@ -65,6 +74,7 @@ export {
   type RegistrationStatus,
 } from './domain/registration';
 export { nextStepAfterSignIn, type NextStep } from './domain/next-step';
+export { selectRegistrations, type RunnerSelection } from './domain/runner-selection';
 export { parseShirtName, type ShirtName } from './domain/shirt-name';
 export { InMemoryRegistrationRepository } from './infrastructure/in-memory-registration-repository';
 export { InMemoryRegistrationAuditLog } from './infrastructure/in-memory-registration-audit-log';
@@ -73,3 +83,7 @@ export {
   type RemoveRunnerButtonProps,
 } from './presentation/remove-runner-button';
 export { RunnerFields, type RunnerFieldsProps } from './presentation/runner-fields';
+export {
+  parseRunnerSelection,
+  type RunnerSelectionRequest,
+} from './presentation/runner-selection-request';

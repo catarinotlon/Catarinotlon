@@ -110,23 +110,34 @@ describe('buildRegistrationsCsv', () => {
     shirtName: 'Shirt',
     status: 'Status',
   };
+  const statuses = {
+    confirmed: 'Paid',
+    payment_in_review: 'In review',
+    pending_payment: 'Pending',
+  };
 
-  it('writes a header and one row per runner', () => {
-    expect(buildRegistrationsCsv([sofia], headers)).toBe(
-      'Bib,Name,Distance,Size,Shirt,Status\r\n48213,Sofía Ramírez,5K,size-a,SOFI,confirmed\r\n',
+  it('writes a header and one row per runner, with the status in words', () => {
+    expect(buildRegistrationsCsv([sofia], headers, statuses)).toBe(
+      'Bib,Name,Distance,Size,Shirt,Status\r\n48213,Sofía Ramírez,5K,size-a,SOFI,Paid\r\n',
     );
   });
 
   it('quotes commas and doubles quotes', () => {
     const tricky = runner({ id: 'x', runnerName: 'Cruz, "Teo"', status: 'confirmed' });
 
-    expect(buildRegistrationsCsv([tricky], headers)).toContain('"Cruz, ""Teo"""');
+    expect(buildRegistrationsCsv([tricky], headers, statuses)).toContain('"Cruz, ""Teo"""');
   });
 
-  it('leaves out runners whose payment is not confirmed', () => {
-    expect(buildRegistrationsCsv([sofia, ...unpaid], headers)).toBe(
-      'Bib,Name,Distance,Size,Shirt,Status\r\n48213,Sofía Ramírez,5K,size-a,SOFI,confirmed\r\n',
-    );
+  it('writes every runner it is given, paid or not', () => {
+    const rows = buildRegistrationsCsv([sofia, ...unpaid], headers, statuses)
+      .trimEnd()
+      .split('\r\n');
+
+    expect(rows.slice(1).map((row) => row.split(',').at(-1))).toEqual([
+      'Paid',
+      'Pending',
+      'In review',
+    ]);
   });
 
   it.each(['=1+1', '+1', '-1', '@SUM(A1)', '\tcmd'])(
@@ -134,7 +145,7 @@ describe('buildRegistrationsCsv', () => {
     (shirtName) => {
       const hostile = runner({ id: 'x', shirtName: shirtName as ShirtName, status: 'confirmed' });
 
-      const row = buildRegistrationsCsv([hostile], headers).split('\r\n')[1] ?? '';
+      const row = buildRegistrationsCsv([hostile], headers, statuses).split('\r\n')[1] ?? '';
 
       expect(row.split(',')[4]?.replace(/^"/, '')).toMatch(/^'/);
     },
@@ -152,14 +163,14 @@ describe('buildShirtNamesCsv', () => {
     expect(csv).toBe('Size,Shirt,Name\r\nsize-b,TEO,Mateo Cruz\r\nsize-a,SOFI,Sofía Ramírez\r\n');
   });
 
-  it('leaves out runners whose payment is not confirmed', () => {
+  it('lists every runner it is given, paid or not', () => {
     const csv = buildShirtNamesCsv([sofia, ...unpaid], ['size-a'], {
       shirtSize: 'Size',
       shirtName: 'Shirt',
       runnerName: 'Name',
     });
 
-    expect(csv).toBe('Size,Shirt,Name\r\nsize-a,SOFI,Sofía Ramírez\r\n');
+    expect(csv.trimEnd().split('\r\n')).toHaveLength(4);
   });
 
   it('keeps runners whose size is no longer on offer, at the end', () => {

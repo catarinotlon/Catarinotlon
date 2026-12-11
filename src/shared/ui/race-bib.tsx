@@ -1,4 +1,5 @@
 import { cn } from './cn';
+import { Logo } from './logo';
 
 /** Props of {@link RaceBib}. */
 export interface RaceBibProps {
@@ -20,7 +21,7 @@ export interface RaceBibProps {
  * Draws the race bib a runner wears on the front of the shirt.
  *
  * @remarks
- * A black bib with the ladybug and the event name, the distance in a pill, the number
+ * A black bib with the site's logo mark (the ladybug with its antennas) and the event name, the distance in a pill, the number
  * as large as fits, and the red ribbon strip with black dots from the medal. Every size
  * inside it is relative to its own width (container query units), so it keeps its
  * proportions from a small card to a full section. The ink background is the same in
@@ -44,15 +45,7 @@ export function RaceBib({ number, distance, brand, year, label, className }: Rac
       >
         <div aria-hidden="true" className="flex items-center justify-between gap-[2cqw]">
           <span className="flex min-w-0 items-center gap-[2cqw]">
-            <svg viewBox="0 0 40 40" className="size-[6.3cqw] shrink-0">
-              <circle cx="20" cy="10" r="6.5" fill="var(--primary-foreground)" />
-              <circle cx="20" cy="23" r="14" fill="var(--primary)" />
-              <path d="M20 9.5v27.5" stroke="var(--ink)" strokeWidth="2.2" />
-              <circle cx="13.5" cy="19" r="3" fill="var(--ink)" />
-              <circle cx="26.5" cy="19" r="3" fill="var(--ink)" />
-              <circle cx="13" cy="28.5" r="2.6" fill="var(--ink)" />
-              <circle cx="27" cy="28.5" r="2.6" fill="var(--ink)" />
-            </svg>
+            <Logo className="h-[6.3cqw] shrink-0" />
             <span className="truncate font-heading text-[5.6cqw] leading-none uppercase">
               {brand} <span className="text-on-ink-accent">{year}</span>
             </span>

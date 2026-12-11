@@ -7,6 +7,9 @@ import { requireLocale } from '@/i18n/locale';
 import { adminTotals, filterAdminRows } from '@/modules/payments';
 import { AdminShell } from '@/modules/payments/presentation/admin-shell';
 import { RegistrationsTable } from '@/modules/payments/presentation/registrations-table';
+import { RegistrationExportDialog } from '@/modules/registration/presentation/registration-export-dialog';
+import { orderBibs } from '@/modules/ticketing';
+import { BibSheetDialog } from '@/modules/ticketing/presentation/bib-sheet-dialog';
 import { SessionActions } from '@/app/[locale]/_chrome/session-actions';
 import { SiteNavigation } from '@/app/[locale]/_chrome/site-navigation';
 
@@ -36,6 +39,15 @@ export default async function AdminPage({ params, searchParams }: Props) {
     ...(kit ? { kit } : {}),
   };
   const rows = await getAdminRows();
+  const runners = orderBibs(
+    rows.map((row) => ({
+      id: row.id,
+      runnerName: row.runnerName,
+      bibNumber: row.bibNumber,
+      distance: row.distance,
+      paid: row.paymentState === 'paid',
+    })),
+  );
 
   return (
     <AdminShell
@@ -48,6 +60,13 @@ export default async function AdminPage({ params, searchParams }: Props) {
         totals={adminTotals(rows)}
         filter={filter}
         totalRows={rows.length}
+        downloads={
+          <>
+            <RegistrationExportDialog kind="registrations" runners={runners} />
+            <RegistrationExportDialog kind="shirts" runners={runners} />
+            <BibSheetDialog runners={runners} />
+          </>
+        }
       />
     </AdminShell>
   );

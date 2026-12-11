@@ -14,7 +14,8 @@ import {
   sql,
 } from '@/test/action-harness';
 
-import { GET as exportCsv } from './admin/exports/[kind]/route';
+import { POST as printBibs } from './admin/bibs/route';
+import { POST as exportCsv } from './admin/exports/[kind]/route';
 import { GET as cron } from './cron/race-reminders/route';
 import { GET as readReceipt } from './receipts/[paymentId]/route';
 import { POST as uploadLocal } from './receipts/local/route';
@@ -230,9 +231,16 @@ describe('API routes', () => {
     });
   });
 
-  describe('GET /api/admin/exports/[kind]', () => {
-    const exported = (kind: string) =>
-      exportCsv(new Request(url(`/api/admin/exports/${kind}`)), context({ kind }));
+  describe('POST /api/admin/exports/[kind]', () => {
+    const exported = (kind: string, body: unknown = { scope: 'all' }) =>
+      exportCsv(
+        new Request(url(`/api/admin/exports/${kind}`), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+        context({ kind }),
+      );
 
     it.each(['registrations', 'shirts'])('gives an admin the %s CSV', async (kind) => {
       await signIn(ADMIN_EMAIL);
@@ -246,6 +254,35 @@ describe('API routes', () => {
       expect(new Uint8Array(await response.arrayBuffer()).slice(0, 3)).toEqual(
         new Uint8Array([0xef, 0xbb, 0xbf]),
       );
+    });
+
+    it('exports only the runners the admin picked, with the status in words', async () => {
+      const picked = await runner();
+      const [row] = await sql('SELECT id FROM registrations WHERE owner_id = ?', [picked.userId]);
+      await signIn(ADMIN_EMAIL);
+
+      const response = await exported('registrations', { scope: 'custom', ids: [row?.id] });
+
+      const lines = (await response.text()).trimEnd().split('\r\n');
+      expect(lines).toHaveLength(2);
+      expect(lines[1]).toMatch(/,Pendiente$/);
+    });
+
+    it('refuses a selection it cannot read', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      expect((await exported('registrations', { scope: 'unpaid' })).status).toBe(400);
+    });
+
+    it('says when no runner matches the selection', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      const response = await exported('shirts', {
+        scope: 'custom',
+        ids: ['7f1c2d3e-0000-4000-8000-000000000001'],
+      });
+
+      expect(response.status).toBe(422);
     });
 
     it('hides exports from a runner', async () => {
@@ -262,6 +299,58 @@ describe('API routes', () => {
       await signIn(ADMIN_EMAIL);
 
       expect((await exported('passwords')).status).toBe(404);
+    });
+  });
+
+  describe('POST /api/admin/bibs', () => {
+    const print = (body: unknown) =>
+      printBibs(
+        new Request(url('/api/admin/bibs'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      );
+
+    it('gives an admin the bib numbers as a private PDF', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      const response = await print({ layout: 'half', scope: 'all' });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('application/pdf');
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(response.headers.get('content-disposition')).toContain('catarinotlon-numeros.pdf');
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    }, 30_000);
+
+    it('refuses a request it cannot read', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      expect((await print({ layout: 'a4', scope: 'all' })).status).toBe(400);
+    });
+
+    it('says when no runner matches the selection', async () => {
+      await signIn(ADMIN_EMAIL);
+
+      const response = await print({
+        layout: 'full',
+        scope: 'custom',
+        ids: ['7f1c2d3e-0000-4000-8000-000000000001'],
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    it('hides the bib numbers from a runner', async () => {
+      await runner();
+
+      expect((await print({ layout: 'full', scope: 'all' })).status).toBe(404);
+    });
+
+    it('hides the bib numbers from a signed-out visitor', async () => {
+      expect((await print({ layout: 'full', scope: 'all' })).status).toBe(404);
     });
   });
 

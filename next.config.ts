@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   // The ticket PDF reads its fonts and images from disk at runtime.
   outputFileTracingIncludes: {
     '/api/tickets/**': ['./src/modules/ticketing/infrastructure/pdf-assets/**/*'],
+    '/api/admin/bibs': ['./src/modules/ticketing/infrastructure/pdf-assets/**/*'],
   },
   // No crawler or AI tool may index the site, files and API responses included (robots.ts).
   async headers() {
