@@ -42,9 +42,11 @@ export async function uploadReceipt(page: Page) {
   await page.getByRole('button', { name: 'Enviar comprobante' }).click();
   const received = page.getByRole('dialog', { name: 'Comprobante recibido' });
   await expect(received).toBeVisible();
-  await expect(received.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  await received.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/es\/cuenta/);
-  await expect(page.getByRole('heading', { name: 'Estamos validando tu pago' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Estamos validando tu pago' })).toBeVisible(
+    AFTER_SUBMIT,
+  );
 }
 
 export async function asAdmin<T>(browser: Browser, work: (page: Page) => Promise<T>): Promise<T> {
